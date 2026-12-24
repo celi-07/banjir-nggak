@@ -31,36 +31,71 @@ public class DatasetStore {
         for (String table : List.of("news", "report", "area_risk", "area_year", "area", "dataset")) {
             jdbc.update("DELETE FROM " + table);
         }
-        List<Object[]> areas = new ArrayList<>(), years = new ArrayList<>(), risks = new ArrayList<>(),
-                reports = new ArrayList<>(), news = new ArrayList<>();
+        List<Object[]> areas = new ArrayList<>(),
+                years = new ArrayList<>(),
+                risks = new ArrayList<>(),
+                reports = new ArrayList<>(),
+                news = new ArrayList<>();
         for (int id = 0; id < dataset.areas().size(); id++) {
             Dataset.Area a = dataset.areas().get(id);
             Dataset.HighTide tide = a.risk().highTide();
-            areas.add(new Object[] {id, a.name(), a.district(), a.city(), a.lat(), a.lon(), a.kind(), a.level(), a.perYear(), a.riskPlace(),
-                    tide == null ? null : tide.chance(), tide == null ? null : tide.days()});
+            areas.add(new Object[] {
+                id,
+                a.name(),
+                a.district(),
+                a.city(),
+                a.lat(),
+                a.lon(),
+                a.kind(),
+                a.level(),
+                a.perYear(),
+                a.riskPlace(),
+                tide == null ? null : tide.chance(),
+                tide == null ? null : tide.days()
+            });
             for (int y = 0; y < dataset.years().size(); y++) {
                 years.add(new Object[] {id, dataset.years().get(y), a.years().get(y)});
             }
             for (int b = 0; b < Dataset.RISK_BANDS_MM.size(); b++) {
-                risks.add(new Object[] {id, Dataset.RISK_BANDS_MM.get(b), a.risk().chance().get(b), a.risk().days().get(b)});
+                risks.add(new Object[] {
+                    id,
+                    Dataset.RISK_BANDS_MM.get(b),
+                    a.risk().chance().get(b),
+                    a.risk().days().get(b)
+                });
             }
         }
         for (Dataset.Report r : dataset.reports()) {
-            reports.add(new Object[] {r.id(), r.date(), r.lat(), r.lon(), r.area(), r.depth(), r.source(), r.photo(), r.link()});
+            reports.add(new Object[] {
+                r.id(), r.date(), r.lat(), r.lon(), r.area(), r.depth(), r.source(), r.photo(), r.link()
+            });
         }
         for (JsonNode n : dataset.news()) {
-            news.add(new Object[] {LocalDate.parse(n.get(0).asString()), n.get(1).asDouble(), n.get(2).asDouble(), n.get(3).asInt(),
-                    n.get(4).asInt(), n.get(5).asString()});
+            news.add(new Object[] {
+                LocalDate.parse(n.get(0).asString()),
+                n.get(1).asDouble(),
+                n.get(2).asDouble(),
+                n.get(3).asInt(),
+                n.get(4).asInt(),
+                n.get(5).asString()
+            });
         }
-        jdbc.batchUpdate("INSERT INTO area (id, name, district, city, lat, lon, kind, flood_level, per_year, risk_place, tide_chance, tide_days) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", areas);
+        jdbc.batchUpdate(
+                "INSERT INTO area (id, name, district, city, lat, lon, kind, flood_level, per_year, risk_place, tide_chance, tide_days) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                areas);
         jdbc.batchUpdate("INSERT INTO area_risk VALUES (?, ?, ?, ?)", risks);
         jdbc.batchUpdate("INSERT INTO area_year VALUES (?, ?, ?)", years);
         jdbc.batchUpdate("INSERT INTO report VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", reports);
         for (int at = 0; at < news.size(); at += 5_000) {
-            jdbc.batchUpdate("INSERT INTO news VALUES (?, ?, ?, ?, ?, ?)", news.subList(at, Math.min(at + 5_000, news.size())));
+            jdbc.batchUpdate(
+                    "INSERT INTO news VALUES (?, ?, ?, ?, ?, ?)", news.subList(at, Math.min(at + 5_000, news.size())));
         }
-        jdbc.update("INSERT INTO dataset (checksum, updated_on, news_until) VALUES (?, ?, ?)", checksum, dataset.updated(), dataset.newsUntil());
+        jdbc.update(
+                "INSERT INTO dataset (checksum, updated_on, news_until) VALUES (?, ?, ?)",
+                checksum,
+                dataset.updated(),
+                dataset.newsUntil());
         log.info("Loaded {} areas, {} reports and {} floods from the news", areas.size(), reports.size(), news.size());
     }
 }

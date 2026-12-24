@@ -2,12 +2,14 @@ import { Component, ElementRef, computed, inject, output, signal, viewChild } fr
 import { Api, SearchResult } from '../core/api';
 import { I18n } from '../core/i18n';
 
-/**
- * Kelurahan, cities, housing estates and landmarks appear while you type. Addresses are looked up only when you
- * press Enter, because OpenStreetMap does not allow search-as-you-type.
- */
+/** The list of places is never taller than this, in pixels. */
 const TALLEST = 340;
 
+/**
+ * Kelurahan, cities, housing estates and landmarks appear while you type.
+ * Addresses are looked up only when you press Enter, because OpenStreetMap
+ * does not allow search-as-you-type.
+ */
 @Component({
   selector: 'app-search-box',
   host: { '(window:resize)': 'fit()' },
@@ -15,57 +17,188 @@ const TALLEST = 340;
     <form role="search" (submit)="submit($event)">
       <label for="place">{{ i18n.t('searchLabel') }}</label>
       <div class="box" #field>
-      <div class="field">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" /><path d="m13.2 13.200 4 4" /></svg>
-        <input
-          id="place" type="text" autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="160"
-          role="combobox" aria-autocomplete="list" aria-controls="places"
-          [attr.aria-expanded]="open()" [attr.aria-activedescendant]="active() >= 0 ? 'place-' + active() : null"
-          [placeholder]="i18n.t('searchHint')" [value]="text()"
-          (input)="type($any($event.target).value)" (keydown)="key($event)" (blur)="closeSoon()" (focus)="reopen()" />
-        <button class="button primary" type="submit">{{ i18n.t('searchButton') }}</button>
-      </div>
-      <div class="list" [class.above]="above()" [hidden]="!open()">
-      @if (state() === 'similar') { <p class="note">{{ i18n.t('onlySimilar') }}</p> }
-      <ul id="places" role="listbox" [attr.aria-label]="i18n.t('searchLabel')" [style.max-height.px]="height()">
-        @for (item of results(); track $index) {
-          <li role="option" [id]="'place-' + $index" [attr.aria-selected]="active() === $index"
-              (pointerdown)="$event.preventDefault()" (click)="pick(item)">
-            <b>{{ item.name }}</b><span>{{ item.detail }}</span>
-          </li>
-        }
-        @if (canSearchAddress()) {
-          <li role="option" class="more" [id]="'place-' + results().length" [attr.aria-selected]="active() === results().length"
-              (pointerdown)="$event.preventDefault()" (click)="findAddress()">{{ i18n.t('searchAddress', { q: text().trim() }) }}</li>
-        }
-      </ul>
-      </div>
+        <div class="field">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="9" cy="9" r="5.5" />
+            <path d="m13.2 13.200 4 4" />
+          </svg>
+          <input
+            id="place"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            enterkeyhint="search"
+            maxlength="160"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-controls="places"
+            [attr.aria-expanded]="open()"
+            [attr.aria-activedescendant]="active() >= 0 ? 'place-' + active() : null"
+            [placeholder]="i18n.t('searchHint')"
+            [value]="text()"
+            (input)="type($any($event.target).value)"
+            (keydown)="key($event)"
+            (blur)="closeSoon()"
+            (focus)="reopen()"
+          />
+          <button class="button primary" type="submit">{{ i18n.t('searchButton') }}</button>
+        </div>
+        <div class="list" [class.above]="above()" [hidden]="!open()">
+          @if (state() === 'similar') {
+            <p class="note">{{ i18n.t('onlySimilar') }}</p>
+          }
+          <ul
+            id="places"
+            role="listbox"
+            [attr.aria-label]="i18n.t('searchLabel')"
+            [style.max-height.px]="height()"
+          >
+            @for (item of results(); track $index) {
+              <li
+                role="option"
+                [id]="'place-' + $index"
+                [attr.aria-selected]="active() === $index"
+                (pointerdown)="$event.preventDefault()"
+                (click)="pick(item)"
+              >
+                <b>{{ item.name }}</b><span>{{ item.detail }}</span>
+              </li>
+            }
+            @if (canSearchAddress()) {
+              <li
+                role="option"
+                class="more"
+                [id]="'place-' + results().length"
+                [attr.aria-selected]="active() === results().length"
+                (pointerdown)="$event.preventDefault()"
+                (click)="findAddress()"
+              >
+                {{ i18n.t('searchAddress', { q: text().trim() }) }}
+              </li>
+            }
+          </ul>
+        </div>
       </div>
       <p class="status" role="status">{{ message() }}</p>
       <p class="sr" role="status">{{ state() === 'similar' ? i18n.t('onlySimilar') : '' }}</p>
     </form>
   `,
   styles: `
-    label { display: block; margin-bottom: 8px; font-size: .875rem; font-weight: 600; }
-    .field { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 16px; border: 1.5px solid var(--line-strong);
-      border-radius: 16px; background: #fff; box-shadow: 0 14px 34px #1a19161f; }
-    .field:focus-within { border-color: var(--ink); outline: 3px solid var(--accent); outline-offset: 2px; }
-    svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
-    input { flex: 1; min-width: 0; min-height: 46px; border: 0; outline: 0; background: none; color: var(--ink); font-size: 1rem; }
-    input::placeholder { color: #6f6d68; opacity: 1; }
-    .box { position: relative; }
-    .list { position: absolute; z-index: 5; inset-inline: 0; top: calc(100% + 8px); overflow: hidden; border-radius: 18px; background: #fff; box-shadow: 0 24px 50px #1a191640; }
-    .list.above { top: auto; bottom: calc(100% + 8px); }
-    .note { margin: 0; padding: 14px 18px 4px; color: var(--muted); font-size: .9375rem; }
-    .sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
-    ul { margin: 0; padding: 6px; list-style: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #cfccc4 transparent; }
-    li { display: grid; gap: 1px; padding: 9px 12px; border-radius: 12px; cursor: pointer; }
-    li b { font-weight: 600; }
-    li span { color: var(--muted); font-size: .875rem; line-height: 1.4; }
-    li:hover, li[aria-selected='true'] { background: #f3f2ef; }
-    .more { color: var(--accent); font-weight: 600; font-size: .9375rem; }
-    .status { margin: 10px 0 0; font-size: .9375rem; }
-    .status:empty { display: none; }
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    .field {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 6px 6px 16px;
+      border: 1.5px solid var(--line-strong);
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 14px 34px #1a19161f;
+    }
+    .field:focus-within {
+      border-color: var(--ink);
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+    svg {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: var(--muted);
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+    input {
+      flex: 1;
+      min-width: 0;
+      min-height: 46px;
+      border: 0;
+      outline: 0;
+      background: none;
+      color: var(--ink);
+      font-size: 1rem;
+    }
+    input::placeholder {
+      color: #6f6d68;
+      opacity: 1;
+    }
+    .box {
+      position: relative;
+    }
+    .list {
+      position: absolute;
+      z-index: 5;
+      inset-inline: 0;
+      top: calc(100% + 8px);
+      overflow: hidden;
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 24px 50px #1a191640;
+    }
+    .list.above {
+      top: auto;
+      bottom: calc(100% + 8px);
+    }
+    .note {
+      margin: 0;
+      padding: 14px 18px 4px;
+      color: var(--muted);
+      font-size: 0.9375rem;
+    }
+    .sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    ul {
+      margin: 0;
+      padding: 6px;
+      list-style: none;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: #cfccc4 transparent;
+    }
+    li {
+      display: grid;
+      gap: 1px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    li b {
+      font-weight: 600;
+    }
+    li span {
+      color: var(--muted);
+      font-size: 0.875rem;
+      line-height: 1.4;
+    }
+    li:hover,
+    li[aria-selected='true'] {
+      background: #f3f2ef;
+    }
+    .more {
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.9375rem;
+    }
+    .status {
+      margin: 10px 0 0;
+      font-size: 0.9375rem;
+    }
+    .status:empty {
+      display: none;
+    }
   `,
 })
 export class SearchBox {
@@ -77,18 +210,29 @@ export class SearchBox {
   protected readonly results = signal<SearchResult[]>([]);
   protected readonly showing = signal(false);
   protected readonly active = signal(-1);
-  protected readonly state = signal<'idle' | 'searching' | 'none' | 'similar' | 'down' | 'failed'>('idle');
+  protected readonly state = signal<'idle' | 'searching' | 'none' | 'similar' | 'down' | 'failed'>(
+    'idle',
+  );
   private readonly addressDone = signal(false);
 
-  protected readonly canSearchAddress = computed(() => this.text().trim().length >= 3 && !this.addressDone());
-  protected readonly open = computed(() => this.showing() && (this.results().length > 0 || this.canSearchAddress()));
+  protected readonly canSearchAddress = computed(
+    () => this.text().trim().length >= 3 && !this.addressDone(),
+  );
+  protected readonly open = computed(
+    () => this.showing() && (this.results().length > 0 || this.canSearchAddress()),
+  );
   protected readonly message = computed(() => {
     switch (this.state()) {
-      case 'searching': return this.i18n.t('searching');
-      case 'none': return this.i18n.t('noMatch');
-      case 'down': return this.i18n.t('addressDown');
-      case 'failed': return this.i18n.t('loadFailed');
-      default: return '';
+      case 'searching':
+        return this.i18n.t('searching');
+      case 'none':
+        return this.i18n.t('noMatch');
+      case 'down':
+        return this.i18n.t('addressDown');
+      case 'failed':
+        return this.i18n.t('loadFailed');
+      default:
+        return '';
     }
   });
 
@@ -152,8 +296,19 @@ export class SearchBox {
     this.addressDone.set(true);
     this.active.set(-1);
     this.show();
-    this.state.set(found.addressSearchFailed ? 'down' : found.onlySimilar ? 'similar' : found.results.length ? 'idle' : 'none');
-    const only = found.results.length === 1 && !found.addressSearchFailed && !found.onlySimilar ? found.results[0] : this.exact();
+    this.state.set(
+      found.addressSearchFailed
+        ? 'down'
+        : found.onlySimilar
+          ? 'similar'
+          : found.results.length
+            ? 'idle'
+            : 'none',
+    );
+    const only =
+      found.results.length === 1 && !found.addressSearchFailed && !found.onlySimilar
+        ? found.results[0]
+        : this.exact();
     if (only) this.pick(only);
   }
 

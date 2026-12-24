@@ -23,8 +23,14 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api")
 class PlaceController {
 
-    record Summary(LocalDate updated, LocalDate newsUntil, int reports, int news, int kelurahan, int regencies, List<Place.YearCount> years) {
-    }
+    record Summary(
+            LocalDate updated,
+            LocalDate newsUntil,
+            int reports,
+            int news,
+            int kelurahan,
+            int regencies,
+            List<Place.YearCount> years) {}
 
     private final PlaceService places;
     private final JdbcClient db;
@@ -40,7 +46,8 @@ class PlaceController {
 
     @GetMapping("/place")
     Place place(@RequestParam double lat, @RequestParam double lon) {
-        return places.at(lat, lon).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "OUTSIDE_INDONESIA"));
+        return places.at(lat, lon)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "OUTSIDE_INDONESIA"));
     }
 
     @GetMapping("/areas/{id}")
@@ -50,11 +57,17 @@ class PlaceController {
 
     @GetMapping("/summary")
     Summary summary() {
-        return new Summary(db.sql("SELECT updated_on FROM dataset").query(LocalDate.class).single(),
+        return new Summary(
+                db.sql("SELECT updated_on FROM dataset").query(LocalDate.class).single(),
                 db.sql("SELECT news_until FROM dataset").query(LocalDate.class).single(),
-                count("report"), count("news"), count("area WHERE kind = 'kelurahan'"), count("area WHERE kind = 'regency'"),
-                db.sql("SELECT yr, SUM(events) AS events FROM area_year JOIN area ON area.id = area_id WHERE kind = 'kelurahan' GROUP BY yr ORDER BY yr")
-                        .query((rs, n) -> new Place.YearCount(rs.getInt("yr"), rs.getInt("events"))).list());
+                count("report"),
+                count("news"),
+                count("area WHERE kind = 'kelurahan'"),
+                count("area WHERE kind = 'regency'"),
+                db.sql(
+                                "SELECT yr, SUM(events) AS events FROM area_year JOIN area ON area.id = area_id WHERE kind = 'kelurahan' GROUP BY yr ORDER BY yr")
+                        .query((rs, n) -> new Place.YearCount(rs.getInt("yr"), rs.getInt("events")))
+                        .list());
     }
 
     private int count(String what) {
@@ -63,7 +76,10 @@ class PlaceController {
 
     @GetMapping("/map.bin")
     ResponseEntity<byte[]> map() {
-        return ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM).eTag(mapTag)
-                .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePublic()).body(map);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .eTag(mapTag)
+                .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePublic())
+                .body(map);
     }
 }

@@ -19,8 +19,18 @@ class PostLinkTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"http://x.com/a/status/1", "javascript:alert(1)", "https://notx.com/a", "https://x.com.evil.io/a",
-            "https://x.com@evil.io/a", "https://x.com:8443/a", "https://x.com/", "not a link", ""})
+    @ValueSource(
+            strings = {
+                "http://x.com/a/status/1",
+                "javascript:alert(1)",
+                "https://notx.com/a",
+                "https://x.com.evil.io/a",
+                "https://x.com@evil.io/a",
+                "https://x.com:8443/a",
+                "https://x.com/",
+                "not a link",
+                ""
+            })
     void refusesOtherLinks(String link) {
         assertThat(PostLink.parse(link)).isEmpty();
     }

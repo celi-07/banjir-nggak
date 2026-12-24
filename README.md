@@ -1,5 +1,7 @@
 # Banjir nggak?
 
+**Live site: [banjir-nggak.whiteeorangee.com](https://banjir-nggak.whiteeorangee.com)**
+
 Search any address in Indonesia. See how often flooding has been recorded there, and how likely a flood is when it rains.
 
 - **Floods in the news:** 122,352 across 509 regencies and cities plus Jakarta, January 2017 to July 2026, from Google's Groundsource.
@@ -49,6 +51,18 @@ cd ml; python -m unittest
 
 The API tests run on both H2 and a real PostgreSQL.
 
+## Format it
+
+```powershell
+cd api; .\mvnw.cmd spotless:apply
+```
+```powershell
+cd web; npx prettier --write src worker.js
+```
+```powershell
+pip install ruff; ruff format; ruff check
+```
+
 ## Update the data
 
 `.github/workflows/weekly-data.yml` does this every Monday. By hand:
@@ -57,7 +71,9 @@ The API tests run on both H2 and a real PostgreSQL.
 python pipeline/fetch.py; if ($?) { python pipeline/build.py }
 ```
 
-BPBD's server often cuts downloads short, so a file is saved only if it is complete. `build.py` then refuses to replace the data if a year disappears, official events for a year drop by more than 10%, or reports drop by more than 5%.
+BPBD's server refuses connections from GitHub, so the weekly job keeps the last official counts and refreshes the rest. To refresh those counts too, run `fetch.py` and `build.py` on your own computer and commit `data/processed`.
+
+The server also often cuts downloads short, so a file is saved only if it is complete. `build.py` then refuses to replace the data if a year disappears, official events for a year drop by more than 10%, or reports drop by more than 5%.
 
 The raw files take about 100 MB in `data/raw` and are not committed. The app only needs `data/processed`, which is about 4 MB.
 

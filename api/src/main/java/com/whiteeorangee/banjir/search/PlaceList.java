@@ -16,21 +16,26 @@ import org.springframework.stereotype.Component;
 @Component
 class PlaceList {
 
-    record Known(String name, String area, double lat, double lon, int records, PlaceName words) {
-    }
+    record Known(String name, String area, double lat, double lon, int records, PlaceName words) {}
 
-    private record Scored(Known place, double score) {
-    }
+    private record Scored(Known place, double score) {}
 
     private final List<Known> places = new ArrayList<>();
 
     PlaceList(AppProperties properties) throws IOException {
         try (var in = new BufferedReader(new InputStreamReader(
-                new GZIPInputStream(Files.newInputStream(properties.dataFile("places.tsv.gz"))), StandardCharsets.UTF_8))) {
+                new GZIPInputStream(Files.newInputStream(properties.dataFile("places.tsv.gz"))),
+                StandardCharsets.UTF_8))) {
             for (String line = in.readLine(); line != null; line = in.readLine()) {
                 String[] f = line.split("\t");
                 String area = f[1].intern();
-                places.add(new Known(f[0], area, Double.parseDouble(f[2]), Double.parseDouble(f[3]), Integer.parseInt(f[4]), PlaceName.of(f[0], area)));
+                places.add(new Known(
+                        f[0],
+                        area,
+                        Double.parseDouble(f[2]),
+                        Double.parseDouble(f[3]),
+                        Integer.parseInt(f[4]),
+                        PlaceName.of(f[0], area)));
             }
         }
     }
@@ -47,6 +52,10 @@ class PlaceList {
                 found.add(new Scored(place, score + Math.log(place.records())));
             }
         }
-        return found.stream().sorted(Comparator.comparingDouble(Scored::score).reversed()).limit(limit).map(Scored::place).toList();
+        return found.stream()
+                .sorted(Comparator.comparingDouble(Scored::score).reversed())
+                .limit(limit)
+                .map(Scored::place)
+                .toList();
     }
 }

@@ -1,0 +1,5 @@
+# Formats and checks the Python code: ruff format; ruff check
+line-length = 100
+
+[lint]
+select = ["E", "F", "I", "W"]

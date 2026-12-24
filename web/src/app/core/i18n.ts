@@ -22,7 +22,8 @@ const id = {
   searchAddress: 'Cari alamat “{q}”',
   onlySimilar: 'Tidak ada yang sama persis. Ini tempat yang paling mirip.',
   noMatch: 'Alamat tidak ditemukan. Coba nama jalan tanpa nomor dan tambahkan nama kotanya.',
-  addressDown: 'Pencarian alamat sedang tidak bisa dipakai. Nama kelurahan dan kota tetap bisa dicari.',
+  addressDown:
+    'Pencarian alamat sedang tidak bisa dipakai. Nama kelurahan dan kota tetap bisa dicari.',
   loadFailed: 'Data tidak bisa dimuat. Periksa koneksi, lalu coba lagi.',
   retry: 'Coba lagi',
   outside: 'Titik ini di luar daratan Indonesia.',
@@ -49,7 +50,8 @@ const id = {
   noDepth: 'Kedalaman tidak dilaporkan',
   evidence: 'Lihat buktinya',
   evidenceCount: 'Menampilkan {shown} dari {total}',
-  noEvidence: 'Belum ada laporan atau postingan di sekitar sini. Itu tidak berarti tidak pernah banjir.',
+  noEvidence:
+    'Belum ada laporan atau postingan di sekitar sini. Itu tidak berarti tidak pernah banjir.',
   openPost: 'Buka postingan',
   openPhoto: 'Buka foto',
   away: '{m} m dari sini',
@@ -67,22 +69,29 @@ const id = {
   readTitle: 'Tiga hal sebelum percaya angkanya.',
   readLead: 'Riwayat membantu, tapi bukan ramalan.',
   read1Title: 'Jakarta lebih rinci',
-  read1: 'Di Jakarta, BPBD mencatat banjir per kelurahan. Di luar Jakarta, kami menghitung hari dengan berita banjir di seluruh kabupaten atau kota.',
+  read1:
+    'Di Jakarta, BPBD mencatat banjir per kelurahan. Di luar Jakarta, kami menghitung hari dengan berita banjir di seluruh kabupaten atau kota.',
   read2Title: 'Berita dan laporan tidak merata',
-  read2: 'Daerah ramai lebih sering diberitakan. Daerah terpencil bisa banjir tanpa tercatat di sini.',
+  read2:
+    'Daerah ramai lebih sering diberitakan. Daerah terpencil bisa banjir tanpa tercatat di sini.',
   read3Title: 'Tanya tetangga',
   read3: 'Kosong bukan berarti aman. Tanyakan ke warga atau ketua RT, dan datang saat hujan deras.',
   cityTitle: '{n} catatan banjir',
-  cityLead: '{news} banjir dari berita, {reports} laporan warga, dan {official} kejadian resmi BPBD. Satu banjir bisa tercatat lebih dari sekali.',
+  cityLead:
+    '{news} banjir dari berita, {reports} laporan warga, dan {official} kejadian resmi BPBD. Satu banjir bisa tercatat lebih dari sekali.',
   sourceTitle: 'Dari mana datanya',
   source1: 'Kejadian resmi di Jakarta dari peta Open Data Kebencanaan BPBD DKI Jakarta.',
   source2: '{n} laporan warga dari PetaBencana.id (CC BY-NC 4.0), termasuk laporan Qlue dan Detik.',
-  source3: 'Model machine learning menyaring laporan PetaBencana yang tampaknya latihan atau uji coba. Laporan di hari dengan sedikit hujan juga dibuang. Model ini masih bisa salah.',
+  source3:
+    'Model machine learning menyaring laporan PetaBencana yang tampaknya latihan atau uji coba. Laporan di hari dengan sedikit hujan juga dibuang. Model ini masih bisa salah.',
   source4: 'Postingan dari pengunjung diperiksa dulu dan tidak menambah hitungan banjir.',
-  source6: 'Nama perumahan dan tempat umum dari Overture Maps Foundation (CDLA Permissive 2.0 dan Apache 2.0).',
-  source5: 'Alamat yang Anda cari dikirim ke layanan pencarian OpenStreetMap (Nominatim dan Photon) untuk dicari lokasinya. Kami tidak menyimpannya di database.',
+  source6:
+    'Nama perumahan dan tempat umum dari Overture Maps Foundation (CDLA Permissive 2.0 dan Apache 2.0).',
+  source5:
+    'Alamat yang Anda cari dikirim ke layanan pencarian OpenStreetMap (Nominatim dan Photon) untuk dicari lokasinya. Kami tidak menyimpannya di database.',
   updated: 'Data diperbarui {date}.',
-  independent: 'Situs ini tidak berafiliasi dengan BPBD, PetaBencana, Google, NASA, atau pemerintah.',
+  independent:
+    'Situs ini tidak berafiliasi dengan BPBD, PetaBencana, Google, NASA, atau pemerintah.',
   formTitle: 'Kirim postingan banjir',
   formLead: 'Postingan tampil di sini setelah diperiksa.',
   formPlace: 'Tempat',
@@ -111,13 +120,16 @@ const id = {
   noneNoteRegency: 'Kami tidak menemukan berita banjir di sini. Itu bukan jaminan bebas banjir.',
   byYearRegency: 'Hari dengan berita banjir per tahun',
   riskTitle: 'Kalau hujan, seberapa mungkin banjir?',
-  riskLead: 'Peluang ada berita banjir di mana pun di {place} pada hari itu, bukan peluang rumah ini kebanjiran.',
+  riskLead:
+    'Peluang ada berita banjir di mana pun di {place} pada hari itu, bukan peluang rumah ini kebanjiran.',
   riskRain: 'Hujan hari itu',
   riskChance: 'Peluang',
   riskDays: 'sekitar {n} hari per tahun',
-  riskNote: 'Perkiraan model dari hujan dan riwayat banjir. Jangan dipakai sebagai peringatan dini.',
+  riskNote:
+    'Perkiraan model dari hujan dan riwayat banjir. Jangan dipakai sebagai peringatan dini.',
   highTide: 'Kering, tapi pasang sangat tinggi',
-  riskNoteTide: 'Perkiraan model dari hujan, pasang laut, dan riwayat banjir. Jangan dipakai sebagai peringatan dini.',
+  riskNoteTide:
+    'Perkiraan model dari hujan, pasang laut, dan riwayat banjir. Jangan dipakai sebagai peringatan dini.',
   rain0: 'Kering atau gerimis',
   rain1: 'Hujan ringan, 5–20 mm',
   rain2: 'Hujan sedang, 20–50 mm',
@@ -125,15 +137,18 @@ const id = {
   nearbyRegency: 'Banjir di kabupaten atau kota ini',
   newsDays: 'hari dengan berita banjir sejak 2017',
   newsTitle: 'Banjir terbaru di berita',
-  newsNote: 'Berita sering hanya menyebut nama kelurahan atau kecamatan, jadi titik pastinya bisa lebih jauh.',
+  newsNote:
+    'Berita sering hanya menyebut nama kelurahan atau kecamatan, jadi titik pastinya bisa lebih jauh.',
   findNews: 'Cari beritanya',
   shortNONE: 'Tidak ada',
   shortLOW: 'Rendah',
   shortMEDIUM: 'Sedang',
   shortHIGH: 'Tinggi',
   cityChart: 'Kejadian resmi di Jakarta per tahun',
-  sourceNews: '{n} banjir dari berita, dikumpulkan Google dengan AI (CC BY 4.0). Datanya sampai {date} dan tidak diperbarui tiap minggu. Lokasi atau tanggalnya bisa keliru.',
-  sourceRisk: 'Peluang banjir dihitung model kami dari hujan satelit NASA (IMERG), pasang laut (Open-Meteo dan Copernicus Marine), dan riwayat banjir di berita.',
+  sourceNews:
+    '{n} banjir dari berita, dikumpulkan Google dengan AI (CC BY 4.0). Datanya sampai {date} dan tidak diperbarui tiap minggu. Lokasi atau tanggalnya bisa keliru.',
+  sourceRisk:
+    'Peluang banjir dihitung model kami dari hujan satelit NASA (IMERG), pasang laut (Open-Meteo dan Copernicus Marine), dan riwayat banjir di berita.',
   sourceBorders: 'Batas wilayah dari BPS dan OCHA (CC BY 3.0 IGO), disederhanakan, lewat',
 };
 
@@ -173,7 +188,8 @@ const en: Record<keyof typeof id, string> = {
   eventsIn: 'official flood events in Kelurahan {name}, {from}–{to}',
   eventIn: 'official flood event in Kelurahan {name}, {from}–{to}',
   rank: 'Number {rank} of {areas} kelurahan, most floods first.',
-  noneNote: 'BPBD has no flood on record for this kelurahan. That is not a promise that it never floods.',
+  noneNote:
+    'BPBD has no flood on record for this kelurahan. That is not a promise that it never floods.',
   byYear: 'Events by year',
   asTable: 'View as a table',
   year: 'Year',
@@ -204,22 +220,31 @@ const en: Record<keyof typeof id, string> = {
   readTitle: 'Three things before you trust the number.',
   readLead: 'History helps, but it is not a forecast.',
   read1Title: 'Jakarta has more detail',
-  read1: 'In Jakarta, BPBD records floods by kelurahan. Elsewhere we count days with flood news anywhere in the regency or city.',
+  read1:
+    'In Jakarta, BPBD records floods by kelurahan. Elsewhere we count days with flood news anywhere in the regency or city.',
   read2Title: 'News and reports are uneven',
   read2: 'Busy areas make the news more often. Remote places can flood without appearing here.',
   read3Title: 'Ask the neighbours',
-  read3: 'Empty does not mean safe. Ask residents or the head of the RT, and visit during heavy rain.',
+  read3:
+    'Empty does not mean safe. Ask residents or the head of the RT, and visit during heavy rain.',
   cityTitle: '{n} flood records',
-  cityLead: '{news} floods from the news, {reports} resident reports and {official} official BPBD events. One flood can be recorded more than once.',
+  cityLead:
+    '{news} floods from the news, {reports} resident reports and {official} official BPBD events. One flood can be recorded more than once.',
   sourceTitle: 'Where the data comes from',
-  source1: 'Official events in Jakarta come from the Open Data Kebencanaan map by BPBD DKI Jakarta.',
-  source2: '{n} resident reports come from PetaBencana.id (CC BY-NC 4.0), including Qlue and Detik reports.',
-  source3: 'A machine learning model removes PetaBencana reports that look like drills or tests. Reports from days with little rain are left out too. The model can still be wrong.',
+  source1:
+    'Official events in Jakarta come from the Open Data Kebencanaan map by BPBD DKI Jakarta.',
+  source2:
+    '{n} resident reports come from PetaBencana.id (CC BY-NC 4.0), including Qlue and Detik reports.',
+  source3:
+    'A machine learning model removes PetaBencana reports that look like drills or tests. Reports from days with little rain are left out too. The model can still be wrong.',
   source4: 'Posts from visitors are checked first and never add to the flood count.',
-  source6: 'Names of housing estates and landmarks come from the Overture Maps Foundation (CDLA Permissive 2.0 and Apache 2.0).',
-  source5: 'The address you search for is sent to OpenStreetMap search services (Nominatim and Photon) to find its location. We do not save it to our database.',
+  source6:
+    'Names of housing estates and landmarks come from the Overture Maps Foundation (CDLA Permissive 2.0 and Apache 2.0).',
+  source5:
+    'The address you search for is sent to OpenStreetMap search services (Nominatim and Photon) to find its location. We do not save it to our database.',
   updated: 'Data updated {date}.',
-  independent: 'This site is not affiliated with BPBD, PetaBencana, Google, NASA or any government.',
+  independent:
+    'This site is not affiliated with BPBD, PetaBencana, Google, NASA or any government.',
   formTitle: 'Send a flood post',
   formLead: 'It appears here after a check.',
   formPlace: 'Place',
@@ -248,13 +273,15 @@ const en: Record<keyof typeof id, string> = {
   noneNoteRegency: 'We found no flood news here. That is not a promise that it never floods.',
   byYearRegency: 'Days with flood news by year',
   riskTitle: 'When it rains, how likely is a flood?',
-  riskLead: 'The chance of flood news from anywhere in {place} that day, not the chance that this home floods.',
+  riskLead:
+    'The chance of flood news from anywhere in {place} that day, not the chance that this home floods.',
   riskRain: 'Rain that day',
   riskChance: 'Chance',
   riskDays: 'about {n} days a year',
   riskNote: 'A model estimate from rain and flood history. Do not use it as an early warning.',
   highTide: 'Dry, but a very high tide',
-  riskNoteTide: 'A model estimate from rain, the tide and flood history. Do not use it as an early warning.',
+  riskNoteTide:
+    'A model estimate from rain, the tide and flood history. Do not use it as an early warning.',
   rain0: 'Dry or a drizzle',
   rain1: 'Light rain, 5–20 mm',
   rain2: 'Moderate rain, 20–50 mm',
@@ -262,15 +289,18 @@ const en: Record<keyof typeof id, string> = {
   nearbyRegency: 'Floods in this regency or city',
   newsDays: 'days with flood news since 2017',
   newsTitle: 'Latest floods in the news',
-  newsNote: 'Articles often name only a kelurahan or district, so the exact spot may be farther away.',
+  newsNote:
+    'Articles often name only a kelurahan or district, so the exact spot may be farther away.',
   findNews: 'Search the news',
   shortNONE: 'None',
   shortLOW: 'Low',
   shortMEDIUM: 'Medium',
   shortHIGH: 'High',
   cityChart: 'Official events in Jakarta by year',
-  sourceNews: '{n} floods from the news, collected by Google with AI (CC BY 4.0). The data runs to {date} and is not updated weekly. Places or dates can be wrong.',
-  sourceRisk: 'The flood chance comes from our model, using NASA satellite rain (IMERG), sea tides (Open-Meteo and Copernicus Marine) and floods in the news.',
+  sourceNews:
+    '{n} floods from the news, collected by Google with AI (CC BY 4.0). The data runs to {date} and is not updated weekly. Places or dates can be wrong.',
+  sourceRisk:
+    'The flood chance comes from our model, using NASA satellite rain (IMERG), sea tides (Open-Meteo and Copernicus Marine) and floods in the news.',
   sourceBorders: 'Borders from BPS and OCHA (CC BY 3.0 IGO), simplified, through',
 };
 
@@ -287,7 +317,10 @@ export class I18n {
   constructor() {
     effect(() => {
       document.documentElement.lang = this.language();
-      document.title = this.language() === 'id' ? 'Banjir nggak? Riwayat banjir di Indonesia' : 'Banjir nggak? Flood history in Indonesia';
+      document.title =
+        this.language() === 'id'
+          ? 'Banjir nggak? Riwayat banjir di Indonesia'
+          : 'Banjir nggak? Flood history in Indonesia';
     });
   }
 
@@ -300,7 +333,11 @@ export class I18n {
   }
 
   date(value: string): string {
-    return new Date(`${value}T00:00:00`).toLocaleDateString(this.locale(), { day: 'numeric', month: 'short', year: 'numeric' });
+    return new Date(`${value}T00:00:00`).toLocaleDateString(this.locale(), {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
   }
 
   toggle(): void {

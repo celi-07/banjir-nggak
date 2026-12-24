@@ -33,23 +33,25 @@ class Geocoder {
         }
     }
 
-    static class Unavailable extends Exception {
-    }
+    static class Unavailable extends Exception {}
 
-    record PhotonHits(List<Feature> features) {
-    }
+    record PhotonHits(List<Feature> features) {}
 
-    record Feature(Geometry geometry, Named properties) {
-    }
+    record Feature(Geometry geometry, Named properties) {}
 
-    record Geometry(List<Double> coordinates) {
-    }
+    record Geometry(List<Double> coordinates) {}
 
-    record Named(String name, String street, String locality, String district, String city, String county, String state, String countrycode) {
-    }
+    record Named(
+            String name,
+            String street,
+            String locality,
+            String district,
+            String city,
+            String county,
+            String state,
+            String countrycode) {}
 
-    record Hit(String name, String display_name, String lat, String lon) {
-    }
+    record Hit(String name, String display_name, String lat, String lon) {}
 
     private static final Logger log = LoggerFactory.getLogger(Geocoder.class);
     private static final int CACHE_SIZE = 2_000;
@@ -106,24 +108,56 @@ class Geocoder {
     }
 
     private List<Address> nominatim(String text) {
-        Hit[] hits = client.get().uri(b -> b.path("/search").queryParam("q", "{q}")
-                .queryParam("format", "jsonv2").queryParam("limit", 6).queryParam("countrycodes", "id")
-                .queryParam("accept-language", "id").build(text)).retrieve().body(Hit[].class);
-        return hits == null ? List.of() : Arrays.stream(hits).map(Geocoder::address).toList();
+        Hit[] hits = client.get()
+                .uri(b -> b.path("/search")
+                        .queryParam("q", "{q}")
+                        .queryParam("format", "jsonv2")
+                        .queryParam("limit", 6)
+                        .queryParam("countrycodes", "id")
+                        .queryParam("accept-language", "id")
+                        .build(text))
+                .retrieve()
+                .body(Hit[].class);
+        return hits == null
+                ? List.of()
+                : Arrays.stream(hits).map(Geocoder::address).toList();
     }
 
     private List<Address> photon(String text) {
-        PhotonHits hits = photon.get().uri(b -> b.path("/api/").queryParam("q", "{q}").queryParam("limit", 12)
-                .queryParam("bbox", "95,-11.1,141.1,6.1").build(text)).retrieve().body(PhotonHits.class);
-        return hits == null || hits.features() == null ? List.of() : hits.features().stream()
-                .filter(f -> f.properties().name() != null && "ID".equalsIgnoreCase(f.properties().countrycode())).map(Geocoder::address).toList();
+        PhotonHits hits = photon.get()
+                .uri(b -> b.path("/api/")
+                        .queryParam("q", "{q}")
+                        .queryParam("limit", 12)
+                        .queryParam("bbox", "95,-11.1,141.1,6.1")
+                        .build(text))
+                .retrieve()
+                .body(PhotonHits.class);
+        return hits == null || hits.features() == null
+                ? List.of()
+                : hits.features().stream()
+                        .filter(f -> f.properties().name() != null
+                                && "ID".equalsIgnoreCase(f.properties().countrycode()))
+                        .map(Geocoder::address)
+                        .toList();
     }
 
     private static Address address(Feature feature) {
         Named p = feature.properties();
-        String detail = Stream.of(p.street(), p.locality(), p.district(), p.city(), p.county(), "Jawa".equals(p.state()) ? null : p.state())
-                .filter(part -> part != null && !part.equals(p.name())).distinct().collect(Collectors.joining(", "));
-        return new Address(p.name(), detail, feature.geometry().coordinates().get(1), feature.geometry().coordinates().get(0));
+        String detail = Stream.of(
+                        p.street(),
+                        p.locality(),
+                        p.district(),
+                        p.city(),
+                        p.county(),
+                        "Jawa".equals(p.state()) ? null : p.state())
+                .filter(part -> part != null && !part.equals(p.name()))
+                .distinct()
+                .collect(Collectors.joining(", "));
+        return new Address(
+                p.name(),
+                detail,
+                feature.geometry().coordinates().get(1),
+                feature.geometry().coordinates().get(0));
     }
 
     /** The message can contain the address someone typed, so only the type is logged. */
@@ -135,7 +169,8 @@ class Geocoder {
         String all = hit.display_name();
         String name = hit.name() == null || hit.name().isBlank() ? all.split(", ")[0] : hit.name();
         String rest = all.startsWith(name + ", ") ? all.substring(name.length() + 2) : all;
-        String detail = rest.replaceAll(", (Daerah Khusus[^,]*|Jawa|Sumatra|Kalimantan|Sulawesi|\\d{5}|Indonesia)(?=,|$)", "");
+        String detail =
+                rest.replaceAll(", (Daerah Khusus[^,]*|Jawa|Sumatra|Kalimantan|Sulawesi|\\d{5}|Indonesia)(?=,|$)", "");
         return new Address(name, detail, Double.parseDouble(hit.lat()), Double.parseDouble(hit.lon()));
     }
 

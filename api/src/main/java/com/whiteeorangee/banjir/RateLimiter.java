@@ -12,8 +12,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
 /** Requests per minute for each address. Held in memory, which suits a single instance. */
 class RateLimiter implements HandlerInterceptor {
 
-    private record Window(long minute, AtomicInteger count) {
-    }
+    private record Window(long minute, AtomicInteger count) {}
 
     private static final int MAX_CLIENTS = 10_000;
     private final int perMinute;
@@ -37,7 +36,8 @@ class RateLimiter implements HandlerInterceptor {
         if (windows.size() > MAX_CLIENTS) {
             windows.values().removeIf(w -> w.minute() != minute);
         }
-        Window window = windows.compute(visitor(request),
+        Window window = windows.compute(
+                visitor(request),
                 (key, old) -> old == null || old.minute() != minute ? new Window(minute, new AtomicInteger()) : old);
         if (window.count().incrementAndGet() > perMinute) {
             response.setHeader("Retry-After", "60");

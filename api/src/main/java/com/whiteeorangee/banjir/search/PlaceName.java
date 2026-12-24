@@ -13,11 +13,33 @@ record PlaceName(List<String> name, List<String> area) {
     static final int NO_MATCH = -1;
 
     private static final Pattern WORD = Pattern.compile("[\\p{L}]+|\\d+");
-    private static final Pattern HOUSE = Pattern.compile("\\b(no|nomor|blok|rt|rw)\\b[. ]*[a-z]{0,2}\\d*([/-]\\w+)*", Pattern.CASE_INSENSITIVE);
+    private static final Pattern HOUSE =
+            Pattern.compile("\\b(no|nomor|blok|rt|rw)\\b[. ]*[a-z]{0,2}\\d*([/-]\\w+)*", Pattern.CASE_INSENSITIVE);
     /** Words that people add or leave out freely. */
-    private static final Set<String> OPTIONAL = Set.of("perumahan", "perum", "komplek", "kompleks", "komp", "cluster", "the", "jalan", "jl", "jln",
-            "kelurahan", "kel", "kecamatan", "kec", "kabupaten", "kab", "kota", "di", "dan", "indonesia");
-    private static final Map<String, String> ROMAN = Map.of("ii", "2", "iii", "3", "iv", "4", "v", "5", "vi", "6", "vii", "7", "viii", "8", "ix", "9");
+    private static final Set<String> OPTIONAL = Set.of(
+            "perumahan",
+            "perum",
+            "komplek",
+            "kompleks",
+            "komp",
+            "cluster",
+            "the",
+            "jalan",
+            "jl",
+            "jln",
+            "kelurahan",
+            "kel",
+            "kecamatan",
+            "kec",
+            "kabupaten",
+            "kab",
+            "kota",
+            "di",
+            "dan",
+            "indonesia");
+
+    private static final Map<String, String> ROMAN =
+            Map.of("ii", "2", "iii", "3", "iv", "4", "v", "5", "vi", "6", "vii", "7", "viii", "8", "ix", "9");
 
     static PlaceName of(String name, String area) {
         return new PlaceName(words(name), words(area));
@@ -40,7 +62,8 @@ record PlaceName(List<String> name, List<String> area) {
             } else if (startsOne(name, word)) {
                 inName++;
                 score += 4;
-            } else if (startsOne(area, word) || (word.length() >= 5 && String.join("", area).contains(word))) {
+            } else if (startsOne(area, word)
+                    || (word.length() >= 5 && String.join("", area).contains(word))) {
                 score += 2;
             } else {
                 // "citragarden 3" and "citra garden 3" are the same place
@@ -58,12 +81,17 @@ record PlaceName(List<String> name, List<String> area) {
         String typed = String.join("", wanted), full = String.join("", name);
         int at = typed.length() < 5 ? -1 : full.indexOf(typed);
         int end = at + typed.length();
-        return at >= 0 && (end == full.length() || !Character.isDigit(full.charAt(end)) || !Character.isDigit(full.charAt(end - 1)));
+        return at >= 0
+                && (end == full.length()
+                        || !Character.isDigit(full.charAt(end))
+                        || !Character.isDigit(full.charAt(end - 1)));
     }
 
     /** A number has to be the same: 3 is not the start of 31. */
     private static boolean startsOne(List<String> words, String start) {
-        return Character.isDigit(start.charAt(0)) ? words.contains(start) : words.stream().anyMatch(w -> w.startsWith(start));
+        return Character.isDigit(start.charAt(0))
+                ? words.contains(start)
+                : words.stream().anyMatch(w -> w.startsWith(start));
     }
 
     private static List<String> words(String text) {

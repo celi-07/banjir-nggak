@@ -21,7 +21,8 @@ class DatasetConfig {
     Borders borders(AppProperties properties, JsonMapper json, DatasetStore store) throws IOException {
         Path file = properties.dataFile("dataset.json.gz");
         if (!Files.exists(file)) {
-            throw new IllegalStateException("No dataset at " + file.toAbsolutePath() + ". Run pipeline/build.py or set DATA_DIR.");
+            throw new IllegalStateException(
+                    "No dataset at " + file.toAbsolutePath() + ". Run pipeline/build.py or set DATA_DIR.");
         }
         byte[] bytes = Files.readAllBytes(file);
         Dataset dataset;

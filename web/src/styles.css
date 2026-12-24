@@ -1,7 +1,27 @@
-@font-face { font-family: 'Instrument Sans'; src: url('/fonts/instrument-sans-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Instrument Sans'; src: url('/fonts/instrument-sans-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-display: swap; }
-@font-face { font-family: 'Instrument Sans'; src: url('/fonts/instrument-sans-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-display: swap; }
-@font-face { font-family: 'Instrument Sans'; src: url('/fonts/instrument-sans-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('/fonts/instrument-sans-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('/fonts/instrument-sans-latin-500-normal.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('/fonts/instrument-sans-latin-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('/fonts/instrument-sans-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
 
 :root {
   --ink: #1a1916;
@@ -13,46 +33,193 @@
   --line-strong: #cfccc4;
   --paper: #ebe9e4;
   --deep: #1a1916;
-  font: 16px/1.55 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
+  font:
+    16px/1.55 'Instrument Sans',
+    'Segoe UI',
+    system-ui,
+    sans-serif;
   color: var(--ink);
   background: var(--paper);
 }
-*, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; overflow-x: clip; }
-button, input { font: inherit; }
-a { color: inherit; text-underline-offset: 3px; }
-h1, h2, h3 { font-weight: 700; }
-[hidden] { display: none !important; }
-::selection { background: var(--highlight); color: var(--ink); }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow-x: clip;
+}
+button,
+input {
+  font: inherit;
+}
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+h1,
+h2,
+h3 {
+  font-weight: 700;
+}
+[hidden] {
+  display: none !important;
+}
+::selection {
+  background: var(--highlight);
+  color: var(--ink);
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
 
-.skip { position: fixed; z-index: 2000; top: 8px; left: 8px; padding: 12px 16px; border-radius: 12px; background: var(--ink); color: #fff; transform: translateY(-200%); }
-.skip:focus { transform: none; }
+.skip {
+  position: fixed;
+  z-index: 2000;
+  top: 8px;
+  left: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  transform: translateY(-200%);
+}
+.skip:focus {
+  transform: none;
+}
 
-.button { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 10px 18px; border: 1px solid var(--line-strong);
-  border-radius: 13px; font-size: .9375rem; font-weight: 650; line-height: 1.3; white-space: nowrap; text-decoration: none; cursor: pointer; }
-.button.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
-.button.primary:hover { background: var(--accent-hover); }
-.button.quiet { background: #fff; color: var(--ink); }
-.button.quiet:hover { background: #f1efeb; }
-.button:disabled { opacity: .6; cursor: default; }
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 13px;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.button.primary:hover {
+  background: var(--accent-hover);
+}
+.button.quiet {
+  background: #fff;
+  color: var(--ink);
+}
+.button.quiet:hover {
+  background: #f1efeb;
+}
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
 
 /* Leaflet, dressed for this page. The street map is toned down so the flood colours lead. */
-.leaflet-container { font: inherit; background: #dfe3e2; }
-.paper-tiles { filter: grayscale(1) sepia(.22) contrast(.88) brightness(1.06); }
-.leaflet-container .leaflet-control-attribution { background: #fffdfad9; color: var(--muted); font-size: .6875rem; }
-.leaflet-top.leaflet-right { top: 92px; right: max(6px, calc((100% - 1180px) / 2)); }
-.leaflet-touch .leaflet-bar, .leaflet-bar { border: 0; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 26px #1a191626; }
-.leaflet-touch .leaflet-bar a, .leaflet-bar a { width: 42px; height: 42px; line-height: 42px; color: var(--ink); background: #fffdfa; }
-.leaflet-tooltip.area-tip { padding: 8px 12px; border: 0; border-radius: 12px; background: var(--deep); color: #f6ede4; font-size: .875rem; line-height: 1.35; box-shadow: 0 10px 24px #1a191640; }
-.leaflet-tooltip.area-tip::before { display: none; }
-.pin::before { content: ''; position: absolute; inset: 0 0 8px; border: 3px solid #fffdfa; border-radius: 50% 50% 50% 0; background: var(--accent); transform: rotate(-45deg); box-shadow: -3px 4px 10px #1a191659; }
-.pin::after { content: ''; position: absolute; top: 10px; left: 10px; width: 10px; height: 10px; border-radius: 50%; background: #fffdfa; }
-
-@media (max-width: 899px) { .leaflet-top.leaflet-right { top: 66px; right: 0; } .leaflet-bottom.leaflet-right { bottom: 128px; } }
-@media (prefers-reduced-motion: no-preference) {
-  .button { transition: background .18s, box-shadow .25s, transform .25s cubic-bezier(.3, 1.5, .5, 1); }
-  .button:hover:not(:disabled) { box-shadow: 0 12px 26px #1a191638; transform: translateY(-2px); }
-  .button:active:not(:disabled) { transform: scale(.97); }
+.leaflet-container {
+  font: inherit;
+  background: #dfe3e2;
 }
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.paper-tiles {
+  filter: grayscale(1) sepia(0.22) contrast(0.88) brightness(1.06);
+}
+.leaflet-container .leaflet-control-attribution {
+  background: #fffdfad9;
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+.leaflet-top.leaflet-right {
+  top: 92px;
+  right: max(6px, calc((100% - 1180px) / 2));
+}
+.leaflet-touch .leaflet-bar,
+.leaflet-bar {
+  border: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 10px 26px #1a191626;
+}
+.leaflet-touch .leaflet-bar a,
+.leaflet-bar a {
+  width: 42px;
+  height: 42px;
+  line-height: 42px;
+  color: var(--ink);
+  background: #fffdfa;
+}
+.leaflet-tooltip.area-tip {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--deep);
+  color: #f6ede4;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  box-shadow: 0 10px 24px #1a191640;
+}
+.leaflet-tooltip.area-tip::before {
+  display: none;
+}
+.pin::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 8px;
+  border: 3px solid #fffdfa;
+  border-radius: 50% 50% 50% 0;
+  background: var(--accent);
+  transform: rotate(-45deg);
+  box-shadow: -3px 4px 10px #1a191659;
+}
+.pin::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fffdfa;
+}
+
+@media (max-width: 899px) {
+  .leaflet-top.leaflet-right {
+    top: 66px;
+    right: 0;
+  }
+  .leaflet-bottom.leaflet-right {
+    bottom: 128px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .button {
+    transition:
+      background 0.18s,
+      box-shadow 0.25s,
+      transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  .button:hover:not(:disabled) {
+    box-shadow: 0 12px 26px #1a191638;
+    transform: translateY(-2px);
+  }
+  .button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -8,5 +8,5 @@ web/node_modules/
 web/dist/
 web/.angular/
 .env
-.claude/settings.local.json
+.claude/
 .venv/

@@ -17,15 +17,13 @@ import org.springframework.web.server.ResponseStatusException;
 class SearchController {
 
     /** areaId is set for a kelurahan or regency and null for a housing estate, landmark or address. */
-    record Result(Integer areaId, String name, String detail, double lat, double lon) {
-    }
+    record Result(Integer areaId, String name, String detail, double lat, double lon) {}
 
     /**
      * addressSearchFailed lets the page say so instead of claiming nothing was found.
      * onlySimilar means that nothing has every word that was typed.
      */
-    record Results(List<Result> results, boolean addressSearchFailed, boolean onlySimilar) {
-    }
+    record Results(List<Result> results, boolean addressSearchFailed, boolean onlySimilar) {}
 
     private static final int LIMIT = 8;
 
@@ -48,20 +46,38 @@ class SearchController {
         if (text.length() < 2 || text.length() > 160) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "INVALID_LENGTH");
         }
-        String name = text.toLowerCase(Locale.ROOT).replaceFirst("^(kelurahan|kel\\.?)\\s+", "")
-                .replaceFirst("^kab\\.?\\s+", "kabupaten ").replaceAll("[%_\\\\]", "").strip();
-        List<Result> results = new ArrayList<>(name.isEmpty() ? List.of() : db.sql("""
+        String name = text.toLowerCase(Locale.ROOT)
+                .replaceFirst("^(kelurahan|kel\\.?)\\s+", "")
+                .replaceFirst("^kab\\.?\\s+", "kabupaten ")
+                .replaceAll("[%_\\\\]", "")
+                .strip();
+        List<Result> results = new ArrayList<>(
+                name.isEmpty()
+                        ? List.of()
+                        : db.sql(
+                                        """
                 SELECT id, name, district, city, lat, lon FROM area WHERE LOWER(name) LIKE :any
                 ORDER BY CASE WHEN LOWER(name) LIKE :start OR LOWER(name) LIKE :city OR LOWER(name) LIKE :regency THEN 0 ELSE 1 END,
                          LENGTH(name), name LIMIT 6
-                """).param("any", "%" + name + "%").param("start", name + "%")
-                .param("city", "kota " + name + "%").param("regency", "kabupaten " + name + "%")
-                .query((rs, n) -> new Result(rs.getInt("id"), rs.getString("name"),
-                        rs.getString("district") == null ? rs.getString("city") : rs.getString("district") + ", " + rs.getString("city"), rs.getDouble("lat"), rs.getDouble("lon"))).list());
+                """)
+                                .param("any", "%" + name + "%")
+                                .param("start", name + "%")
+                                .param("city", "kota " + name + "%")
+                                .param("regency", "kabupaten " + name + "%")
+                                .query((rs, n) -> new Result(
+                                        rs.getInt("id"),
+                                        rs.getString("name"),
+                                        rs.getString("district") == null
+                                                ? rs.getString("city")
+                                                : rs.getString("district") + ", " + rs.getString("city"),
+                                        rs.getDouble("lat"),
+                                        rs.getDouble("lon")))
+                                .list());
         List<String> wanted = PlaceName.wanted(text);
         // Someone who types a street name wants the street, not a mall that is named after it.
         boolean street = text.matches("(?i)(jalan|jln|jl|gang|gg)[. ].*");
-        (street ? List.<PlaceList.Known>of() : places.find(wanted, LIMIT - Math.min(results.size(), 4))).forEach(p -> results.add(new Result(null, p.name(), p.area(), p.lat(), p.lon())));
+        (street ? List.<PlaceList.Known>of() : places.find(wanted, LIMIT - Math.min(results.size(), 4)))
+                .forEach(p -> results.add(new Result(null, p.name(), p.area(), p.lat(), p.lon())));
         if (!full) {
             return new Results(results, false, false);
         }
@@ -69,12 +85,17 @@ class SearchController {
             // A long street comes back once for every RW it crosses. One result for each area is enough.
             Set<String> seen = new HashSet<>();
             results.forEach(r -> seen.add(key(r.name(), r.lat(), r.lon())));
-            List<Geocoder.Address> found = geocoder.find(text).stream().filter(a -> borders.areaAt(a.lat(), a.lon()).isPresent())
-                    .filter(a -> seen.add(key(a.name(), a.lat(), a.lon()))).toList();
+            List<Geocoder.Address> found = geocoder.find(text).stream()
+                    .filter(a -> borders.areaAt(a.lat(), a.lon()).isPresent())
+                    .filter(a -> seen.add(key(a.name(), a.lat(), a.lon())))
+                    .toList();
             // The address services also return places that miss a word. Those help only when nothing fits.
             boolean onlySimilar = results.isEmpty() && found.stream().noneMatch(a -> a.fits(wanted));
-            found.stream().filter(a -> onlySimilar || a.fits(wanted)).limit(LIMIT)
-                    .map(a -> new Result(null, a.name(), a.detail(), a.lat(), a.lon())).forEach(results::add);
+            found.stream()
+                    .filter(a -> onlySimilar || a.fits(wanted))
+                    .limit(LIMIT)
+                    .map(a -> new Result(null, a.name(), a.detail(), a.lat(), a.lon()))
+                    .forEach(results::add);
             return new Results(results, false, onlySimilar && !results.isEmpty());
         } catch (Geocoder.Unavailable e) {
             return new Results(results, true, false);

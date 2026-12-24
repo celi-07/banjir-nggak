@@ -51,7 +51,11 @@ export interface Place {
     areas: number;
     years: YearCount[];
   };
-  risk: { place: string; bands: RiskBand[]; highTide: { chance: number; daysPerYear: number } | null };
+  risk: {
+    place: string;
+    bands: RiskBand[];
+    highTide: { chance: number; daysPerYear: number } | null;
+  };
   nearby: {
     radiusM: number | null;
     floodDays: number;
@@ -135,13 +139,20 @@ export class Api {
 
   posts(token: string, status: PostStatus) {
     return firstValueFrom(
-      this.http.get<PendingPost[]>('/api/admin/posts', { params: { status }, headers: { Authorization: `Bearer ${token}` } }),
+      this.http.get<PendingPost[]>('/api/admin/posts', {
+        params: { status },
+        headers: { Authorization: `Bearer ${token}` },
+      }),
     );
   }
 
   decide(token: string, id: string, status: PostStatus) {
     return firstValueFrom(
-      this.http.patch<void>(`/api/admin/posts/${id}`, { status }, { headers: { Authorization: `Bearer ${token}` } }),
+      this.http.patch<void>(
+        `/api/admin/posts/${id}`,
+        { status },
+        { headers: { Authorization: `Bearer ${token}` } },
+      ),
     );
   }
 }

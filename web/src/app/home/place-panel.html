@@ -2,22 +2,45 @@
 @let nearby = place().nearby;
 
 <div class="top">
-  <button type="button" class="link" (click)="back.emit()"><span aria-hidden="true">←</span> {{ i18n.t('back') }}</button>
-  <button type="button" class="link" (click)="copy()">{{ i18n.t(copied() ? 'copied' : 'copyLink') }}</button>
+  <button type="button" class="link" (click)="back.emit()">
+    <span aria-hidden="true">←</span> {{ i18n.t('back') }}
+  </button>
+  <button type="button" class="link" (click)="copy()">
+    {{ i18n.t(copied() ? 'copied' : 'copyLink') }}
+  </button>
 </div>
 
 <h1 tabindex="-1" id="place-title">{{ label() ?? area.name }}</h1>
 <p class="where">{{ where() }}</p>
 
 <section class="answer" [attr.data-level]="area.level">
-  <p class="level"><i [style.background]="colors[area.level]" aria-hidden="true"></i>{{ i18n.t(area.level) }}</p>
+  <p class="level">
+    <i [style.background]="colors[area.level]" aria-hidden="true"></i>{{ i18n.t(area.level) }}
+  </p>
   <p class="total">
     <strong>{{ i18n.number(area.total) }}</strong>
-    <span>{{ i18n.t(regency() ? (area.total === 1 ? 'newsDayIn' : 'newsDaysIn') : area.total === 1 ? 'eventIn' : 'eventsIn', { name: area.name, from: years()[0].year, to: years()[years().length - 1].year }) }}</span>
+    <span>{{
+      i18n.t(
+        regency()
+          ? area.total === 1
+            ? 'newsDayIn'
+            : 'newsDaysIn'
+          : area.total === 1
+            ? 'eventIn'
+            : 'eventsIn',
+        { name: area.name, from: years()[0].year, to: years()[years().length - 1].year }
+      )
+    }}</span>
   </p>
   @if (area.total) {
-    <p class="note">{{ area.perYear < 1 ? i18n.t('perYearFew') : i18n.t('perYear', { n: i18n.number(round(area.perYear)) }) }}
-      {{ i18n.t(regency() ? 'rankRegency' : 'rank', { rank: area.rank, areas: area.areas }) }}</p>
+    <p class="note">
+      {{
+        area.perYear < 1
+          ? i18n.t('perYearFew')
+          : i18n.t('perYear', { n: i18n.number(round(area.perYear)) })
+      }}
+      {{ i18n.t(regency() ? 'rankRegency' : 'rank', { rank: area.rank, areas: area.areas }) }}
+    </p>
   } @else {
     <p class="note">{{ i18n.t(regency() ? 'noneNoteRegency' : 'noneNote') }}</p>
   }
@@ -34,12 +57,25 @@
   <h2>{{ i18n.t('riskTitle') }}</h2>
   <p class="note">{{ i18n.t('riskLead', { place: place().risk.place }) }}</p>
   <table class="risk">
-    <thead class="visually-hidden"><tr><th scope="col">{{ i18n.t('riskRain') }}</th><th scope="col">{{ i18n.t('riskChance') }}</th></tr></thead>
+    <thead class="visually-hidden">
+      <tr>
+        <th scope="col">{{ i18n.t('riskRain') }}</th>
+        <th scope="col">{{ i18n.t('riskChance') }}</th>
+      </tr>
+    </thead>
     <tbody>
       @for (row of risks(); track row.label) {
         <tr>
-          <th scope="row">{{ i18n.t(row.label) }}<small>{{ i18n.t('riskDays', { n: row.days < 1 ? '<1' : i18n.number(round(row.days)) }) }}</small></th>
-          <td><span class="track"><i [style.width.%]="(row.chance ?? 0) * 100"></i></span><b>{{ percent(row.chance) }}</b></td>
+          <th scope="row">
+            {{ i18n.t(row.label)
+            }}<small>{{
+              i18n.t('riskDays', { n: row.days < 1 ? '<1' : i18n.number(round(row.days)) })
+            }}</small>
+          </th>
+          <td>
+            <span class="track"><i [style.width.%]="(row.chance ?? 0) * 100"></i></span
+            ><b>{{ percent(row.chance) }}</b>
+          </td>
         </tr>
       }
     </tbody>
@@ -48,22 +84,47 @@
 </section>
 
 <section>
-  <h2>{{ nearby.radiusM ? i18n.t('nearbyRadius', { m: nearby.radiusM }) : i18n.t(regency() ? 'nearbyRegency' : 'nearbyArea') }}</h2>
+  <h2>
+    {{
+      nearby.radiusM
+        ? i18n.t('nearbyRadius', { m: nearby.radiusM })
+        : i18n.t(regency() ? 'nearbyRegency' : 'nearbyArea')
+    }}
+  </h2>
   <dl class="facts">
-    <div><dd>{{ i18n.number(nearby.newsDays) }}</dd><dt>{{ i18n.t('newsDays') }}</dt></div>
-    <div><dd>{{ i18n.number(nearby.floodDays) }}</dd><dt>{{ i18n.t('floodDays') }}</dt></div>
+    <div>
+      <dd>{{ i18n.number(nearby.newsDays) }}</dd>
+      <dt>{{ i18n.t('newsDays') }}</dt>
+    </div>
+    <div>
+      <dd>{{ i18n.number(nearby.floodDays) }}</dd>
+      <dt>{{ i18n.t('floodDays') }}</dt>
+    </div>
     @if (nearby.deepestCm) {
-      <div><dd>{{ nearby.deepestCm }} cm</dd><dt>{{ i18n.t('deepest') }}</dt></div>
+      <div>
+        <dd>{{ nearby.deepestCm }} cm</dd>
+        <dt>{{ i18n.t('deepest') }}</dt>
+      </div>
     }
   </dl>
 
   @if (nearby.news.length) {
     <h3 class="news-title">{{ i18n.t('newsTitle') }}</h3>
-    @if (nearby.radiusM) { <p class="note">{{ i18n.t('newsNote') }}</p> }
+    @if (nearby.radiusM) {
+      <p class="note">{{ i18n.t('newsNote') }}</p>
+    }
     <ul class="news">
       @for (item of nearby.news; track $index) {
-        <li><span>{{ i18n.date(item.date) }}</span> {{ item.name }}
-          <a [href]="newsSearch(item)" [attr.aria-label]="i18n.t('findNews') + ': ' + item.name + ', ' + i18n.date(item.date)" target="_blank" rel="noopener noreferrer">{{ i18n.t('findNews') }} <span aria-hidden="true">↗</span></a></li>
+        <li>
+          <span>{{ i18n.date(item.date) }}</span> {{ item.name }}
+          <a
+            [href]="newsSearch(item)"
+            [attr.aria-label]="i18n.t('findNews') + ': ' + item.name + ', ' + i18n.date(item.date)"
+            target="_blank"
+            rel="noopener noreferrer"
+            >{{ i18n.t('findNews') }} <span aria-hidden="true">↗</span></a
+          >
+        </li>
       }
     </ul>
   }
@@ -71,30 +132,56 @@
   @if (nearby.evidence.length) {
     <div class="evidence-head">
       <h3>{{ i18n.t('evidence') }}</h3>
-      <span>{{ i18n.t('evidenceCount', { shown: nearby.evidence.length, total: i18n.number(nearby.evidenceTotal) }) }}</span>
+      <span>{{
+        i18n.t('evidenceCount', {
+          shown: nearby.evidence.length,
+          total: i18n.number(nearby.evidenceTotal),
+        })
+      }}</span>
     </div>
     <ul class="evidence">
       @for (item of nearby.evidence; track item.id) {
         @let photo = item.photo && !brokenPhotos().has(item.id) ? item.photo : null;
         <li>
           @if (photo) {
-            <img [src]="photo" [alt]="i18n.t('photoAlt', { date: i18n.date(item.date) })" width="76" height="76" loading="lazy"
-                 referrerpolicy="no-referrer" (error)="photoFailed(item.id)" />
+            <img
+              [src]="photo"
+              [alt]="i18n.t('photoAlt', { date: i18n.date(item.date) })"
+              width="76"
+              height="76"
+              loading="lazy"
+              referrerpolicy="no-referrer"
+              (error)="photoFailed(item.id)"
+            />
           }
           <div>
             <b>{{ i18n.date(item.date) }}</b>
             <p>
-              {{ source(item) }}@if (item.distanceM !== null) { · {{ i18n.t('away', { m: item.distanceM }) }} }
-              @if (item.kind === 'REPORT') { <br />{{ item.depthCm ? item.depthCm + ' cm' : i18n.t('noDepth') }} }
+              {{ source(item) }}
+              @if (item.distanceM !== null) {
+                · {{ i18n.t('away', { m: item.distanceM }) }}
+              }
+              @if (item.kind === 'REPORT') {
+                <br />{{ item.depthCm ? item.depthCm + ' cm' : i18n.t('noDepth') }}
+              }
             </p>
             @if (item.link || photo) {
-              <a [href]="item.link ?? photo" target="_blank" rel="noopener noreferrer nofollow">{{ i18n.t(item.link ? 'openPost' : 'openPhoto') }} <span aria-hidden="true">↗</span></a>
+              <a [href]="item.link ?? photo" target="_blank" rel="noopener noreferrer nofollow"
+                >{{ i18n.t(item.link ? 'openPost' : 'openPhoto') }}
+                <span aria-hidden="true">↗</span></a
+              >
             }
             @if (item.kind === 'POST') {
               @if (flags()[item.id] !== 'sent') {
-                <button type="button" class="link small" (click)="flag(item.id)">{{ i18n.t('flag') }}</button>
+                <button type="button" class="link small" (click)="flag(item.id)">
+                  {{ i18n.t('flag') }}
+                </button>
               }
-              <span class="small" role="status">{{ flags()[item.id] ? i18n.t(flags()[item.id] === 'sent' ? 'flagged' : 'flagFailed') : '' }}</span>
+              <span class="small" role="status">{{
+                flags()[item.id]
+                  ? i18n.t(flags()[item.id] === 'sent' ? 'flagged' : 'flagFailed')
+                  : ''
+              }}</span>
             }
           </div>
         </li>

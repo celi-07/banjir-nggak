@@ -20,11 +20,19 @@ export default {
     }
 
     const headers = new Headers({ 'x-visitor': request.headers.get('cf-connecting-ip') ?? '' });
-    for (const name of PASSED_ON) if (request.headers.has(name)) headers.set(name, request.headers.get(name));
+    for (const name of PASSED_ON)
+      if (request.headers.has(name)) headers.set(name, request.headers.get(name));
     let answer;
     try {
-      const body = ['GET', 'HEAD'].includes(request.method) ? undefined : await request.arrayBuffer();
-      answer = await fetch(env.API_ORIGIN + url.pathname + url.search, { method: request.method, headers, body, redirect: 'manual' });
+      const body = ['GET', 'HEAD'].includes(request.method)
+        ? undefined
+        : await request.arrayBuffer();
+      answer = await fetch(env.API_ORIGIN + url.pathname + url.search, {
+        method: request.method,
+        headers,
+        body,
+        redirect: 'manual',
+      });
     } catch {
       return Response.json({ title: 'API_DOWN' }, { status: 502 });
     }

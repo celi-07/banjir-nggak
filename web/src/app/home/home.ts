@@ -44,7 +44,9 @@ export class Home {
     return place ? { areaId: place.area.id, point: this.point() } : null;
   });
   protected readonly evidence = computed(() => this.place()?.nearby.evidence ?? []);
-  protected readonly total = computed(() => this.summary()?.years.reduce((sum, y) => sum + y.events, 0) ?? 0);
+  protected readonly total = computed(
+    () => this.summary()?.years.reduce((sum, y) => sum + y.events, 0) ?? 0,
+  );
   protected readonly postPlace = computed(() => {
     const place = this.place();
     if (!place) return null;
@@ -119,7 +121,9 @@ export class Home {
     }
     this.state.set('loading');
     try {
-      const place = point ? await this.api.place(point[0], point[1]) : await this.api.area(Number(area));
+      const place = point
+        ? await this.api.place(point[0], point[1])
+        : await this.api.area(Number(area));
       if (mine !== this.request) return;
       this.point.set(point ?? null);
       this.label.set(at ? (this.labels.get(at) ?? null) : null);

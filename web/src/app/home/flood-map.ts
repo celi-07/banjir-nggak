@@ -1,6 +1,15 @@
-import { Component, ElementRef, afterNextRender, effect, inject, input, output, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  afterNextRender,
+  effect,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import * as L from 'leaflet';
-import { Evidence } from '../core/api';
+import { Evidence, Kind } from '../core/api';
 import { I18n } from '../core/i18n';
 import { LEVEL_COLORS, YEAR_STEPS, levelOf } from '../core/levels';
 import { MapArea, MapData } from '../core/map-data';
@@ -102,31 +111,47 @@ export class FloodMap {
     map.on('focus', () => map.scrollWheelZoom.enable());
     map.on('blur', () => map.scrollWheelZoom.disable());
     this.map = map;
-    new ResizeObserver(() => map.invalidateSize({ animate: false })).observe(this.host().nativeElement);
+    new ResizeObserver(() => map.invalidateSize({ animate: false })).observe(
+      this.host().nativeElement,
+    );
   }
 
   private draw(): void {
     const data = this.data();
     if (!this.map || !data || this.shapes.size) return;
     // A city can lie inside a regency, so the larger one goes underneath.
-    const bySize = data.areas.map((area) => ({ area, box: L.latLngBounds(area.rings.flat()) }))
+    const bySize = data.areas
+      .map((area) => ({ area, box: L.latLngBounds(area.rings.flat()) }))
       .sort((a, b) => size(b.box) - size(a.box));
     for (const { area } of bySize) {
       const shape = L.polygon(area.rings, { weight: 1, color: '#fffdfa', opacity: 0.9 });
-      shape.bindTooltip('', { sticky: true, className: 'area-tip', direction: 'top', offset: [0, -6] });
+      shape.bindTooltip('', {
+        sticky: true,
+        className: 'area-tip',
+        direction: 'top',
+        offset: [0, -6],
+      });
       shape.on('click', (e: L.LeafletMouseEvent) => {
         L.DomEvent.stopPropagation(e);
         // Close up you mean this street; from afar you mean this area.
-        if (area.kind === 'kelurahan' && this.map!.getZoom() < KELURAHAN_ZOOM) this.map!.fitBounds(this.jakarta!, this.padding());
-        else if (this.map!.getZoom() >= STREET_ZOOM) this.pointPicked.emit([e.latlng.lat, e.latlng.lng]);
+        if (area.kind === 'kelurahan' && this.map!.getZoom() < KELURAHAN_ZOOM)
+          this.map!.fitBounds(this.jakarta!, this.padding());
+        else if (this.map!.getZoom() >= STREET_ZOOM)
+          this.pointPicked.emit([e.latlng.lat, e.latlng.lng]);
         else this.areaPicked.emit(area.id);
       });
       shape.addTo(this.map);
       this.shapes.set(area.id, shape);
       this.areas.set(area.id, area);
     }
-    this.everything = L.latLngBounds(bySize.flatMap((a) => [a.box.getSouthWest(), a.box.getNorthEast()]));
-    this.jakarta = L.latLngBounds(bySize.filter((a) => a.area.kind === 'kelurahan').flatMap((a) => [a.box.getSouthWest(), a.box.getNorthEast()]));
+    this.everything = L.latLngBounds(
+      bySize.flatMap((a) => [a.box.getSouthWest(), a.box.getNorthEast()]),
+    );
+    this.jakarta = L.latLngBounds(
+      bySize
+        .filter((a) => a.area.kind === 'kelurahan')
+        .flatMap((a) => [a.box.getSouthWest(), a.box.getNorthEast()]),
+    );
   }
 
   private paint(): void {
@@ -134,8 +159,6 @@ export class FloodMap {
     const year = this.year();
     const index = year === null ? -1 : (this.data()?.years.indexOf(year) ?? -1);
     const focused = this.focus()?.areaId;
-    const close = this.map.getZoom() >= STREET_ZOOM;
-    const far = this.map.getZoom() < KELURAHAN_ZOOM;
     for (const [id, shape] of this.shapes) {
       const area = this.areas.get(id)!;
       const events = index < 0 ? area.events.reduce((a, b) => a + b, 0) : area.events[index];
@@ -143,12 +166,13 @@ export class FloodMap {
       const chosen = id === focused;
       shape.setStyle({
         fillColor: LEVEL_COLORS[level],
-        // Streets must stay readable up close, and regency borders are too coarse to show there.
-        fillOpacity: close ? (area.kind === 'regency' ? 0 : 0.22) : focused !== undefined && !chosen ? 0.55 : 0.82,
-        weight: close && area.kind === 'regency' ? 0 : chosen ? 3 : far ? (area.kind === 'kelurahan' ? 0 : 0.5) : 1,
+        fillOpacity: this.fillOpacity(area.kind, focused !== undefined && !chosen),
+        weight: this.borderWidth(area.kind, chosen),
         color: chosen ? '#1a1916' : '#fffdfa',
       });
-      shape.setTooltipContent(`<b>${area.name}</b><br>${this.i18n.t(area.kind === 'kelurahan' ? 'eventsCount' : 'newsDaysCount', { n: this.i18n.number(events) })}`);
+      const text = area.kind === 'kelurahan' ? 'eventsCount' : 'newsDaysCount';
+      const count = this.i18n.t(text, { n: this.i18n.number(events) });
+      shape.setTooltipContent(`<b>${area.name}</b><br>${count}`);
       // A regency on top would hide the cities inside it.
       if (chosen && area.kind === 'kelurahan') shape.bringToFront();
     }
@@ -183,15 +207,51 @@ export class FloodMap {
     this.extras.clearLayers();
     for (const item of this.evidence()) {
       L.circleMarker([item.lat, item.lon], {
-        radius: 6, weight: 2, color: '#fffdfa', fillColor: '#d9541f', fillOpacity: 1, interactive: false,
+        radius: 6,
+        weight: 2,
+        color: '#fffdfa',
+        fillColor: '#d9541f',
+        fillOpacity: 1,
+        interactive: false,
       }).addTo(this.extras);
     }
     const point = this.focus()?.point;
     if (point) {
-      L.circle(point, { radius: 500, weight: 2, color: '#1a1916', dashArray: '5 6', fill: false, interactive: false }).addTo(this.extras);
+      L.circle(point, {
+        radius: 500,
+        weight: 2,
+        color: '#1a1916',
+        dashArray: '5 6',
+        fill: false,
+        interactive: false,
+      }).addTo(this.extras);
       L.marker(point, {
-        icon: L.divIcon({ className: 'pin', iconSize: [30, 38], iconAnchor: [15, 36] }), interactive: false, keyboard: false,
+        icon: L.divIcon({ className: 'pin', iconSize: [30, 38], iconAnchor: [15, 36] }),
+        interactive: false,
+        keyboard: false,
       }).addTo(this.extras);
     }
+  }
+
+  /** Streets must stay readable up close, and regency borders are too coarse to show there. */
+  private fillOpacity(kind: Kind, faded: boolean): number {
+    if (this.map.getZoom() >= STREET_ZOOM) {
+      return kind === 'regency' ? 0 : 0.22;
+    }
+    return faded ? 0.55 : 0.82;
+  }
+
+  private borderWidth(kind: Kind, chosen: boolean): number {
+    const zoom = this.map.getZoom();
+    if (kind === 'regency' && zoom >= STREET_ZOOM) {
+      return 0;
+    }
+    if (chosen) {
+      return 3;
+    }
+    if (zoom < KELURAHAN_ZOOM) {
+      return kind === 'kelurahan' ? 0 : 0.5;
+    }
+    return 1;
   }
 }

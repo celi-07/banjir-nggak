@@ -1,11 +1,14 @@
-"""Lists housing estates and landmarks, so the site can find names that OpenStreetMap does not have. Run by hand.
+"""Lists housing estates and landmarks that OpenStreetMap does not have. Run by hand.
 
     pip install duckdb
     python pipeline/places.py        (about 5 minutes and 90 MB the first time)
 
-Writes data/processed/places.tsv.gz: name, area, latitude, longitude, and how many records confirm it.
-Source: Overture Maps places (CDLA Permissive 2.0 and Apache 2.0), mostly from Meta, Foursquare and Microsoft.
+Writes data/processed/places.tsv.gz: name, area, latitude, longitude, and how many records
+confirm it.
+Source: Overture Maps places (CDLA Permissive 2.0 and Apache 2.0), mostly from Meta,
+Foursquare and Microsoft.
 """
+
 import collections
 import gzip
 import re
@@ -18,36 +21,93 @@ import build
 RAW, FILE = build.RAW / "places" / "indonesia.parquet", build.OUT / "places.tsv.gz"
 BUCKET = "overturemaps-us-west-2"
 
-ESTATE = re.compile(r"\b(perumahan|perum|perumnas|komplek|kompleks|cluster|residences?|residential|regency|regensi|estate|griya|graha|"
-                    r"gardens?|permai|asri|indah|village|ville|town ?house|apartemen|apartments?|rusun|rusunawa|permata|citra|bumi|taman|kota|"
-                    r"pondok|villa|vila|bukit|puri|metland|summarecon|kavling|city|land|mansion|hills?|park|lestari|jaya|raya|baru|"
-                    r"kampung|harapan|nusa|mutiara|grand|green|royal|sutera|bsd|pik)\b")
-# People add their own home, rooms to rent and small businesses to these maps. None of them belong in a public list.
-PRIVATE = re.compile(r"\b(rumah(?! (sakit|susun))|kos|kost|kosan|kostan|kontrakan|home|house|homestay|blok|block|blk|no|nomor|rt|rw|jl|jln|jalan|gang|gg|"
-                     r"jual|sewa|disewakan|dijual|property|properti|agent|agen|marketing|kantor|office|pt|cv|toko|warung|resto|cafe|hotel|"
-                     r"guest|guesthouse|losmen|wisma|penginapan|bedroom|br|studio|room|unit|tower|lantai|by|dekat|near|depan|belakang|"
-                     r"makam|tpu|pemakaman|keluarga|family|studio|salon|laundry|masjid|gereja|musholla|mushola)\b")
-ESTATE_KINDS = {None, "historic_site", "lodging", "real_estate_service", "park", "private_lodging", "housing_or_property_service",
-                "geographic_entities", "community_and_government", "apartment", "building_or_construction_service"}
-LANDMARKS = {"hospital", "shopping_mall", "train_station", "airport", "college_university", "stadium_arena", "farmers_market"}
+ESTATE = re.compile(
+    r"\b(perumahan|perum|perumnas|komplek|kompleks|cluster|residences?|residential|regency|regensi|estate|griya|graha|"
+    r"gardens?|permai|asri|indah|village|ville|town ?house|apartemen|apartments?|"
+    r"rusun|rusunawa|permata|citra|bumi|taman|kota|"
+    r"pondok|villa|vila|bukit|puri|metland|summarecon|kavling|city|land|mansion|hills?|park|lestari|jaya|raya|baru|"
+    r"kampung|harapan|nusa|mutiara|grand|green|royal|sutera|bsd|pik)\b"
+)
+# People add their own home, rooms to rent and small businesses to these maps. None of them
+# belong in a public list.
+PRIVATE = re.compile(
+    r"\b(rumah(?! (sakit|susun))|kos|kost|kosan|kostan|kontrakan|home|house|homestay|"
+    r"blok|block|blk|no|nomor|rt|rw|jl|jln|jalan|gang|gg|"
+    r"jual|sewa|disewakan|dijual|property|properti|agent|agen|marketing|kantor|office|pt|cv|toko|warung|resto|cafe|hotel|"
+    r"guest|guesthouse|losmen|wisma|penginapan|bedroom|br|studio|room|unit|tower|lantai|by|dekat|near|depan|belakang|"
+    r"makam|tpu|pemakaman|keluarga|family|studio|salon|laundry|masjid|gereja|musholla|mushola)\b"
+)
+ESTATE_KINDS = {
+    None,
+    "historic_site",
+    "lodging",
+    "real_estate_service",
+    "park",
+    "private_lodging",
+    "housing_or_property_service",
+    "geographic_entities",
+    "community_and_government",
+    "apartment",
+    "building_or_construction_service",
+}
+LANDMARKS = {
+    "hospital",
+    "shopping_mall",
+    "train_station",
+    "airport",
+    "college_university",
+    "stadium_arena",
+    "farmers_market",
+}
 GENERIC = {"perumahan", "perum", "komplek", "kompleks", "komp", "cluster", "the"}
-ROMAN = {"i": "1", "ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6", "vii": "7", "viii": "8", "ix": "9", "x": "10"}
-NEAR = .05   # degrees, about 5 km
+ROMAN = {
+    "i": "1",
+    "ii": "2",
+    "iii": "3",
+    "iv": "4",
+    "v": "5",
+    "vi": "6",
+    "vii": "7",
+    "viii": "8",
+    "ix": "9",
+    "x": "10",
+}
+NEAR = 0.05  # degrees, about 5 km
 
 
 def words(text):
-    return [ROMAN.get(w, w) if at else w for at, w in enumerate(re.findall(r"[a-z]+|\d+", (text or "").lower()))]
+    return [
+        ROMAN.get(w, w) if at else w
+        for at, w in enumerate(re.findall(r"[a-z]+|\d+", (text or "").lower()))
+    ]
 
 
 def tidy(name):
     """The estate in a name, or nothing when it is a home, a business or not a name at all."""
     name = re.split(r"\s*[,(|/]| - ", name.strip())[0].strip(" .-")
     low = name.lower()
-    if not 4 <= len(name) <= 48 or not re.fullmatch(r"[\w\s.&'’-]+", name) or not name.isascii() or "_" in name or "." in name.rstrip("."):
+    if (
+        not 4 <= len(name) <= 48
+        or not re.fullmatch(r"[\w\s.&'’-]+", name)
+        or not name.isascii()
+        or "_" in name
+        or "." in name.rstrip(".")
+    ):
         return None
-    if PRIVATE.search(low) or len(low.split()) < 2 or re.search(r"\d{3,}|\d+[a-z]\b|\b[a-z]\d", low):
+    if (
+        PRIVATE.search(low)
+        or len(low.split()) < 2
+        or re.search(r"\d{3,}|\d+[a-z]\b|\b[a-z]\d", low)
+    ):
         return None
-    return " ".join(w if w.isupper() and len(w) <= 4 else w[:1].upper() + w[1:].lower() if w.isupper() or w.islower() else w for w in name.split())
+    return " ".join(
+        w
+        if w.isupper() and len(w) <= 4
+        else w[:1].upper() + w[1:].lower()
+        if w.isupper() or w.islower()
+        else w
+        for w in name.split()
+    )
 
 
 def key_of(name):
@@ -70,7 +130,9 @@ def group(points):
 
 
 def middle(points):
-    """The record closest to the middle, so the answer is always a real position and one wrong record cannot move it."""
+    """The record closest to the middle, so the answer is always a real position and one wrong
+    record cannot move it.
+    """
     lat, lon = statistics.median(p[0] for p in points), statistics.median(p[1] for p in points)
     return min(points, key=lambda p: (p[0] - lat) ** 2 + (p[1] - lon) ** 2)
 
@@ -79,8 +141,10 @@ def choose(rows):
     """rows: name, kind, confidence, address, lat, lon."""
     names, points = collections.defaultdict(collections.Counter), collections.defaultdict(list)
     for name, kind, sure, _, lat, lon in rows:
-        landmark = kind in LANDMARKS and sure >= .75
-        if not landmark and not (kind in ESTATE_KINDS and sure >= .3 and ESTATE.search((name or "").lower())):
+        landmark = kind in LANDMARKS and sure >= 0.75
+        if not landmark and not (
+            kind in ESTATE_KINDS and sure >= 0.3 and ESTATE.search((name or "").lower())
+        ):
             continue
         name = tidy(name)
         if name:
@@ -95,7 +159,7 @@ def choose(rows):
             found = [w for w in words(text) if w not in GENERIC]
             for size in range(2, longest + 1):
                 for at in range(len(found) - size + 1):
-                    key = " ".join(found[at:at + size])
+                    key = " ".join(found[at : at + size])
                     # "citra garden 3" is not a mention of "citra garden"
                     following = found[at + size] if at + size < len(found) else ""
                     if key in points and key not in seen and not following.isdigit():
@@ -107,11 +171,13 @@ def choose(rows):
         found = []
         for g in group(own):
             lat, lon = g[0]
-            found.append([p for p in mentions[key] if abs(p[0] - lat) < NEAR and abs(p[1] - lon) < NEAR] or g)
+            found.append(
+                [p for p in mentions[key] if abs(p[0] - lat) < NEAR and abs(p[1] - lon) < NEAR] or g
+            )
         most = max(map(len, found))
         for around in found:
-            if len(around) < most * .03 or (len(around) <= 2 and most >= 4 * len(around)):
-                continue   # a wrong pin of a place that is really elsewhere
+            if len(around) < most * 0.03 or (len(around) <= 2 and most >= 4 * len(around)):
+                continue  # a wrong pin of a place that is really elsewhere
             says_so = re.match(r"(perum|komplek|cluster|apartemen|apartment|rusun)", name.lower())
             if len(around) >= 2 or says_so:
                 chosen.append((name, *middle(around), len(around)))
@@ -120,25 +186,52 @@ def choose(rows):
 
 def download():
     import duckdb
-    listing = urllib.request.urlopen(f"https://{BUCKET}.s3.amazonaws.com/?list-type=2&prefix=release/&delimiter=/", timeout=60).read().decode()
+
+    listing = (
+        urllib.request.urlopen(
+            f"https://{BUCKET}.s3.amazonaws.com/?list-type=2&prefix=release/&delimiter=/",
+            timeout=60,
+        )
+        .read()
+        .decode()
+    )
     release = max(re.findall(r"release/(20[\d.-]+)/", listing))
     print("Downloading Indonesia from Overture", release)
     RAW.parent.mkdir(parents=True, exist_ok=True)
     part = RAW.with_suffix(".part")
     db = duckdb.connect()
     db.execute("INSTALL httpfs; LOAD httpfs; SET s3_region = 'us-west-2'")
-    db.execute(f"""COPY (SELECT names.primary n, bbox.xmin x, bbox.ymin y, basic_category cat, round(confidence, 2) conf, addresses[1].freeform addr
-        FROM read_parquet('s3://{BUCKET}/release/{release}/theme=places/type=place/*')
-        WHERE bbox.xmin BETWEEN 95 AND 141.1 AND bbox.ymin BETWEEN -11.1 AND 6.1 AND addresses[1].country = 'ID')
-        TO '{part.as_posix()}' (FORMAT parquet)""")
+    db.execute(f"""
+        COPY (
+            SELECT
+                names.primary AS n,
+                bbox.xmin AS x,
+                bbox.ymin AS y,
+                basic_category AS cat,
+                round(confidence, 2) AS conf,
+                addresses[1].freeform AS addr
+            FROM read_parquet('s3://{BUCKET}/release/{release}/theme=places/type=place/*')
+            WHERE bbox.xmin BETWEEN 95 AND 141.1
+              AND bbox.ymin BETWEEN -11.1 AND 6.1
+              AND addresses[1].country = 'ID'
+        ) TO '{part.as_posix()}' (FORMAT parquet)
+    """)
     part.replace(RAW)
 
 
 def main():
     import duckdb
+
     if not RAW.exists():
         download()
-    rows = duckdb.connect().execute(f"SELECT n, cat, coalesce(conf, 0), addr, y, x FROM '{RAW.as_posix()}' WHERE n IS NOT NULL ORDER BY n, y, x").fetchall()
+    rows = (
+        duckdb.connect()
+        .execute(
+            f"SELECT n, cat, coalesce(conf, 0), addr, y, x FROM '{RAW.as_posix()}' "
+            "WHERE n IS NOT NULL ORDER BY n, y, x"
+        )
+        .fetchall()
+    )
     areas = build.load_gz(build.OUT / "dataset.json.gz")["areas"]
     find = build.Finder([a["rings"] for a in areas]).at
     # "Perumahan Jakarta Barat" is not the name of anything

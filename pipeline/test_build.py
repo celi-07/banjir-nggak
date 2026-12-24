@@ -37,7 +37,10 @@ class Areas(unittest.TestCase):
         self.assertEqual((self.at(50, 50), self.at(10, 10)), (1, 0))
 
     def test_a_point_just_outside_takes_the_nearest_area(self):
-        self.assertEqual((self.at(105, 50), self.at(105, 50, near=10), self.at(150, 50, near=10)), (None, 0, None))
+        self.assertEqual(
+            (self.at(105, 50), self.at(105, 50, near=10), self.at(150, 50, near=10)),
+            (None, 0, None),
+        )
 
 
 class OlderFloodsCountLess(unittest.TestCase):
@@ -60,11 +63,18 @@ class SafetyChecks(unittest.TestCase):
         self.addCleanup(self.folder.cleanup)
         self.addCleanup(setattr, build, "OUT", build.OUT)
         build.OUT = pathlib.Path(self.folder.name)
-        (build.OUT / "dataset.json.gz").write_bytes(gzip.compress(json.dumps(self.data(100, 100)).encode()))
+        (build.OUT / "dataset.json.gz").write_bytes(
+            gzip.compress(json.dumps(self.data(100, 100)).encode())
+        )
 
     @staticmethod
     def data(events, reports):
-        return {"years": [2018], "areas": [{"kind": "kelurahan", "years": [events]}], "reports": [{}] * reports, "news": [[]] * 100}
+        return {
+            "years": [2018],
+            "areas": [{"kind": "kelurahan", "years": [events]}],
+            "reports": [{}] * reports,
+            "news": [[]] * 100,
+        }
 
     def test_normal_update_passes(self):
         build.compare_with_last(self.data(101, 104))

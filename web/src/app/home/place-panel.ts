@@ -5,8 +5,15 @@ import { LEVEL_COLORS } from '../core/levels';
 import { YearBars } from './year-bars';
 
 const SOURCES: Record<string, string> = {
-  grasp: 'PetaBencana', qlue: 'Qlue', detik: 'Detik', instagram: 'Instagram', tiktok: 'TikTok', x: 'X',
-  facebook: 'Facebook', threads: 'Threads', youtube: 'YouTube',
+  grasp: 'PetaBencana',
+  qlue: 'Qlue',
+  detik: 'Detik',
+  instagram: 'Instagram',
+  tiktok: 'TikTok',
+  x: 'X',
+  facebook: 'Facebook',
+  threads: 'Threads',
+  youtube: 'YouTube',
 };
 
 @Component({
@@ -41,7 +48,8 @@ export class PlacePanel {
     const labels: readonly Key[] = ['rain0', 'rain1', 'rain2', 'rain3'];
     const { bands, highTide } = this.place().risk;
     const rows = bands.map((b, i) => ({ label: labels[i], chance: b.chance, days: b.daysPerYear }));
-    if (highTide) rows.splice(1, 0, { label: 'highTide', chance: highTide.chance, days: highTide.daysPerYear });
+    if (highTide)
+      rows.splice(1, 0, { label: 'highTide', chance: highTide.chance, days: highTide.daysPerYear });
     return rows;
   });
   protected readonly round = Math.round;
@@ -60,7 +68,8 @@ export class PlacePanel {
     };
     const { name, city } = this.place().area;
     const q = `banjir ${item.name} ${this.regency() ? name.replace(/^Kabupaten /, '') : city}`;
-    return `https://www.google.com/search?${new URLSearchParams({ q, tbm: 'nws', tbs: `cdr:1,cd_min:${date(-1)},cd_max:${date(5)}` })}`;
+    const tbs = `cdr:1,cd_min:${date(-1)},cd_max:${date(5)}`;
+    return `https://www.google.com/search?${new URLSearchParams({ q, tbm: 'nws', tbs })}`;
   }
 
   protected source(item: Evidence): string {
