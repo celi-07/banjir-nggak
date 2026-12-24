@@ -32,7 +32,9 @@ export default {
     return copy;
   },
 
-  async scheduled(_event, env, ctx) {
-    ctx.waitUntil(fetch(env.API_ORIGIN + '/actuator/health').catch(() => {}));
+  /** Keeps the free API awake. The summary reads the database, so a free Supabase project is not paused either. */
+  async scheduled(_event, env) {
+    const answer = await fetch(env.API_ORIGIN + '/api/summary');
+    if (!answer.ok) throw new Error(`Keep-alive got ${answer.status}`);
   },
 };

@@ -104,14 +104,14 @@ Report text is never published, because it can contain names.
 The site runs on Cloudflare Workers, the API on Render and the database on Supabase. All three have free plans.
 
 1. **Database:** create a Supabase project and copy the *session pooler* host. `DATABASE_URL` is `jdbc:postgresql://HOST:5432/postgres?sslmode=require`.
-2. **API:** in Render, choose New, Blueprint and this repository. It reads `render.yaml` and asks for the database values.
+2. **API:** in Render, choose New, Web Service and this repository, with Docker, Singapore and the Free plan. Set the health check to `/actuator/health`, and the variables `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD`, `DATABASE_SCHEMA=banjir`, `VISITOR_HEADER=X-Visitor` and a generated `ADMIN_TOKEN`.
 3. **Site:** check `API_ORIGIN` in `web/wrangler.jsonc`, then run this in `web`:
 
 ```powershell
 npx ng build; if ($?) { npx wrangler deploy }
 ```
 
-The free API sleeps after 15 quiet minutes, so the Worker visits it every 10 minutes. The weekly data commit makes Render build the API again.
+The free API sleeps after 15 quiet minutes, so the Worker visits it every 10 minutes and reads the database, which keeps Supabase active too. The weekly data commit makes Render build the API again.
 
 ## Limits
 
