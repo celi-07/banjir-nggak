@@ -143,9 +143,9 @@ export class FloodMap {
       const chosen = id === focused;
       shape.setStyle({
         fillColor: LEVEL_COLORS[level],
-        // Streets must stay readable up close.
-        fillOpacity: close ? 0.22 : focused !== undefined && !chosen ? 0.55 : 0.82,
-        weight: chosen ? 3 : far ? (area.kind === 'kelurahan' ? 0 : 0.5) : 1,
+        // Streets must stay readable up close, and regency borders are too coarse to show there.
+        fillOpacity: close ? (area.kind === 'regency' ? 0 : 0.22) : focused !== undefined && !chosen ? 0.55 : 0.82,
+        weight: close && area.kind === 'regency' ? 0 : chosen ? 3 : far ? (area.kind === 'kelurahan' ? 0 : 0.5) : 1,
         color: chosen ? '#1a1916' : '#fffdfa',
       });
       shape.setTooltipContent(`<b>${area.name}</b><br>${this.i18n.t(area.kind === 'kelurahan' ? 'eventsCount' : 'newsDaysCount', { n: this.i18n.number(events) })}`);
