@@ -112,7 +112,7 @@ npx ng build; if ($?) { npx wrangler deploy }
 
 Vercel stops the API after 5 quiet minutes. The image holds a filled database and an archive of loaded classes, so it starts again in about 4 seconds, and opening the site wakes it.
 
-**Posts from visitors need a real database.** Without `DATABASE_URL` the API uses its built-in one, which is lost whenever it stops. On Supabase, use the *session pooler* (`jdbc:postgresql://HOST:5432/postgres?sslmode=require`) and `DATABASE_SCHEMA=banjir`.
+**Posts from visitors need a real database.** Without `DATABASE_URL` the API uses its built-in one, which is lost whenever it stops, so the site says that sending posts is closed. On Supabase, use the *session pooler* (`jdbc:postgresql://HOST:5432/postgres?sslmode=require`) and `DATABASE_SCHEMA=banjir`.
 
 The weekly data commit makes Vercel build the API again.
 

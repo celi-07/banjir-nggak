@@ -3,7 +3,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from '@angula
 import { Api } from '../core/api';
 import { I18n, Key } from '../core/i18n';
 
-const REASONS: readonly Key[] = ['UNSUPPORTED_LINK', 'INVALID_DATE', 'OUTSIDE_INDONESIA', 'ALREADY_SENT', 'TOO_MANY_REQUESTS'];
+const REASONS: readonly Key[] = ['UNSUPPORTED_LINK', 'INVALID_DATE', 'OUTSIDE_INDONESIA', 'ALREADY_SENT', 'TOO_MANY_REQUESTS', 'POSTS_CLOSED'];
 
 @Component({
   selector: 'app-post-dialog',

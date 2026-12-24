@@ -17,8 +17,9 @@ if [ "$1" = prepare ]; then
   exit 0
 fi
 
-# Only /tmp is certain to be writable. Posts in the built-in database are lost when the container stops.
+# Only /tmp is certain to be writable. The built-in database is lost when the container stops, so it takes no posts.
 if [ -z "$DATABASE_URL" ]; then
+  export POSTS_OPEN=false
   cp /app/db/banjir.mv.db /tmp/banjir.mv.db
   export DATABASE_URL="jdbc:h2:file:/tmp/banjir;$OPTIONS"
 fi

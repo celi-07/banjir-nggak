@@ -51,17 +51,22 @@ class PostController {
     private final JdbcClient db;
     private final Borders borders;
     private final String adminToken;
+    private final boolean open;
 
     PostController(JdbcClient db, Borders borders, AppProperties properties) {
         this.db = db;
         this.borders = borders;
         this.adminToken = properties.adminToken() == null ? "" : properties.adminToken();
+        this.open = properties.postsOpen();
     }
 
     /** Nothing appears on the site until someone approves it. */
     @PostMapping("/posts")
     @ResponseStatus(HttpStatus.ACCEPTED)
     void send(@Valid @RequestBody NewPost post) {
+        if (!open) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "POSTS_CLOSED");
+        }
         PostLink link = PostLink.parse(post.url()).orElseThrow(() -> refused("UNSUPPORTED_LINK"));
         if (post.date().isBefore(FIRST_DAY) || post.date().isAfter(LocalDate.now(JAKARTA))) {
             throw refused("INVALID_DATE");

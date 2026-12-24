@@ -37,3 +37,5 @@ app:
   # The header with the visitor's address, set by web/worker.js. Used for rate limits.
   visitor-header: ${VISITOR_HEADER:}
   photon-url: ${PHOTON_URL:https://photon.komoot.io}
+  # Off when the database does not last, so nobody sends a post that would be lost.
+  posts-open: ${POSTS_OPEN:true}
