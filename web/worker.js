@@ -12,7 +12,11 @@ export default {
     const key = new Request(url.origin + url.pathname);
     if (shared) {
       const kept = await caches.default.match(key);
-      if (kept) return kept;
+      if (kept) {
+        // Someone just opened the site: wake the API, so it is ready when they search.
+        ctx.waitUntil(fetch(env.API_ORIGIN + '/actuator/health').catch(() => {}));
+        return kept;
+      }
     }
 
     const headers = new Headers({ 'x-visitor': request.headers.get('cf-connecting-ip') ?? '' });
@@ -32,7 +36,7 @@ export default {
     return copy;
   },
 
-  /** Keeps the free API awake. The summary reads the database, so a free Supabase project is not paused either. */
+  /** Once a day. The summary reads the database, so a free Supabase project is not paused. */
   async scheduled(_event, env) {
     const answer = await fetch(env.API_ORIGIN + '/api/summary');
     if (!answer.ok) throw new Error(`Keep-alive got ${answer.status}`);

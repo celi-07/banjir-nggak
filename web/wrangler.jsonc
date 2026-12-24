@@ -12,7 +12,8 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  // The Java API. A free host puts it to sleep after 15 quiet minutes, so it gets a visit every 10.
-  "vars": { "API_ORIGIN": "https://banjir-nggak-api.onrender.com" },
-  "triggers": { "crons": ["*/10 * * * *"] }
+  // The Java API on Vercel. It stops after 5 quiet minutes and starts again in about 4 seconds. Do not keep it
+  // awake with frequent visits: that uses up the free plan's monthly memory hours.
+  "vars": { "API_ORIGIN": "https://banjir-nggak-api.vercel.app" },
+  "triggers": { "crons": ["0 20 * * *"] }
 }

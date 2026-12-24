@@ -3,4 +3,5 @@
 !api/mvnw
 !api/.mvn
 !api/src
+!api/start.sh
 !data/processed
