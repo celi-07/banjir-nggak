@@ -16,6 +16,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,8 +58,21 @@ abstract class ApiTests {
             exchange.getResponseBody().write(body);
             exchange.close();
         });
+        addresses.createContext("/api/", exchange -> {
+            byte[] body = """
+                    {"features":[
+                      {"geometry":{"coordinates":[106.70,-6.1465]},"properties":{"name":"Jalan Zamrud 9","district":"Kalideres","city":"Jakarta","state":"Jawa","countrycode":"ID"}},
+                      {"geometry":{"coordinates":[106.71,-6.1465]},"properties":{"name":"Jalan Zamrud 91","district":"Kalideres","countrycode":"ID"}},
+                      {"geometry":{"coordinates":[101.60,3.06]},"properties":{"name":"Zamrud 9","countrycode":"MY"}}]}
+                    """.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(exchange.getRequestURI().getQuery().contains("q=down") ? 503 : 200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
         addresses.start();
         registry.add("app.geocoder-url", () -> "http://127.0.0.1:" + addresses.getAddress().getPort());
+        registry.add("app.photon-url", () -> "http://127.0.0.1:" + addresses.getAddress().getPort());
         registry.add("app.admin-token", () -> "test-token");
     }
 
@@ -154,9 +168,27 @@ abstract class ApiTests {
                 .andExpect(jsonPath("$.results[0].name").value("Kota Bogor")).andExpect(jsonPath("$.results[0].detail").value("Jawa Barat"))
                 .andExpect(jsonPath("$.results[1].name").value("Kabupaten Bogor"));
         mvc.perform(visitor(get("/api/search").param("q", "jatinegara barat").param("full", "true"))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.results", hasSize(1)))
-                .andExpect(jsonPath("$.results[0].name").value("Jalan Jatinegara Barat"))
-                .andExpect(jsonPath("$.results[0].detail").value("Kampung Melayu, Jatinegara, Jakarta Timur"));
+                .andExpect(jsonPath("$.results[?(@.name == 'Jalan Jatinegara Barat')]", hasSize(1)))
+                .andExpect(jsonPath("$.results[?(@.name == 'Singapore')]", hasSize(0)))
+                .andExpect(jsonPath("$.results[?(@.name == 'Jalan Jatinegara Barat')].detail").value("Kampung Melayu, Jatinegara, Jakarta Timur"));
+    }
+
+    @Test
+    void searchFindsHousingEstatesWhileTyping() throws Exception {
+        for (String typed : List.of("citra garden 3", "Citra Garden III", "citragarden 3", "perumahan citra garden 3 kalideres", "citra garden 3 blok A2 no. 5")) {
+            mvc.perform(visitor(get("/api/search").param("q", typed))).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.results[0].name").value("Citra Garden 3"))
+                    .andExpect(jsonPath("$.results[0].detail").value("Pegadungan, Kali Deres, Jakarta Barat"));
+        }
+    }
+
+    @Test
+    void searchTriesTheSecondAddressServiceAndMarksPlacesThatOnlyLookSimilar() throws Exception {
+        mvc.perform(visitor(get("/api/search").param("q", "zamrud 9 kalideres").param("full", "true"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.results", hasSize(1))).andExpect(jsonPath("$.results[0].name").value("Jalan Zamrud 9"))
+                .andExpect(jsonPath("$.onlySimilar").value(false));
+        mvc.perform(visitor(get("/api/search").param("q", "xyzzy 77").param("full", "true"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.results", hasSize(greaterThan(0)))).andExpect(jsonPath("$.onlySimilar").value(true));
     }
 
     @Test

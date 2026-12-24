@@ -74,6 +74,7 @@ export interface SearchResult {
 export interface SearchResults {
   results: SearchResult[];
   addressSearchFailed: boolean;
+  onlySimilar: boolean;
 }
 
 export interface Summary {

@@ -23,8 +23,9 @@ class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(new RateLimiter(60, "GET")).addPathPatterns("/api/search");
-        registry.addInterceptor(new RateLimiter(6, "POST")).addPathPatterns("/api/posts/**");
-        registry.addInterceptor(new RateLimiter(60, null)).addPathPatterns("/api/admin/**");
+        String header = properties.visitorHeader();
+        registry.addInterceptor(new RateLimiter(60, "GET", header)).addPathPatterns("/api/search");
+        registry.addInterceptor(new RateLimiter(6, "POST", header)).addPathPatterns("/api/posts/**");
+        registry.addInterceptor(new RateLimiter(60, null, header)).addPathPatterns("/api/admin/**");
     }
 }

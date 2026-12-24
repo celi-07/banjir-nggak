@@ -1,0 +1,18 @@
+# The Java API on Render's free plan. The three database values are asked for once, in Render's own page.
+services:
+  - type: web
+    name: banjir-nggak-api
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    # Only the API and its data. A change to the site does not restart the API.
+    buildFilter:
+      paths: [api/**, data/processed/**, Dockerfile]
+    envVars:
+      - { key: DATABASE_URL, sync: false }
+      - { key: DATABASE_USER, sync: false }
+      - { key: DATABASE_PASSWORD, sync: false }
+      - { key: DATABASE_SCHEMA, value: banjir }
+      - { key: VISITOR_HEADER, value: X-Visitor }
+      - { key: ADMIN_TOKEN, generateValue: true }

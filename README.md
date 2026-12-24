@@ -74,6 +74,8 @@ python pipeline/national.py; if ($?) { python pipeline/tides.py }; if ($?) { pyt
 
 It downloads about 470 MB to `data/raw/national`, which you can delete afterwards. The tides take about 15 minutes, because the free service is used slowly. On Windows, keep the project in a short path, because the packages it needs fail to load from very long ones.
 
+Housing estates and landmarks for the search come from `pipeline/places.py`, also run by hand (`pip install duckdb`). It keeps about 30,000 of Overture's 2.3 million Indonesian places: names that several records confirm, without people's own homes and businesses.
+
 BNPB's national database (DIBI) is not used. Its site says its content may not be used to train AI models.
 
 ## How the data is cleaned
@@ -94,9 +96,22 @@ Report text is never published, because it can contain names.
 | `DATA_DIR` | Folder with `dataset.json.gz` and `map.bin` |
 | `ADMIN_TOKEN` | Password for `/review`. Empty turns reviewing off |
 | `ALLOWED_ORIGINS` | Only needed if the site calls the API from another domain |
-| `FORWARD_HEADERS` | Set to `native` behind a proxy, so rate limits see the visitor's address |
+| `DATABASE_SCHEMA` | PostgreSQL schema for the tables. Use one that is not `public` on Supabase |
+| `VISITOR_HEADER` | Header in which the proxy puts the visitor's address, for rate limits. `web/worker.js` sends `X-Visitor` |
 
-Before deploying the site, put the API's address in `web/vercel.json`.
+## Deploying
+
+The site runs on Cloudflare Workers, the API on Render and the database on Supabase. All three have free plans.
+
+1. **Database:** create a Supabase project and copy the *session pooler* host. `DATABASE_URL` is `jdbc:postgresql://HOST:5432/postgres?sslmode=require`.
+2. **API:** in Render, choose New, Blueprint and this repository. It reads `render.yaml` and asks for the database values.
+3. **Site:** check `API_ORIGIN` in `web/wrangler.jsonc`, then run this in `web`:
+
+```powershell
+npx ng build; if ($?) { npx wrangler deploy }
+```
+
+The free API sleeps after 15 quiet minutes, so the Worker visits it every 10 minutes. The weekly data commit makes Render build the API again.
 
 ## Limits
 
@@ -108,6 +123,7 @@ Before deploying the site, put the API's address in `web/vercel.json`.
 - BPBD's licence is not stated. Ask through its [data request form](https://bpbd.jakarta.go.id/permohonan-data) before a public launch.
 - Groundsource is CC BY 4.0 and the regency borders are CC BY 3.0 IGO. Both need credit, and so do the tides (Open-Meteo, CC BY 4.0, from Copernicus Marine).
 - PetaBencana's data is CC BY-NC 4.0: credit it, and do not use it commercially.
-- Address search uses the public Nominatim server, which suits light use only.
+- Address search uses the public Nominatim and Photon servers, which suit light use only.
+- Housing estates come from [Overture Maps](https://overturemaps.org/) (CDLA Permissive 2.0 and Apache 2.0). People placed many of them by hand, so a pin can be wrong.
 
 Not affiliated with BPBD, PetaBencana, Google, NASA or any government.

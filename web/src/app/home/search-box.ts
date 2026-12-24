@@ -1,16 +1,20 @@
-import { Component, computed, inject, output, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, output, signal, viewChild } from '@angular/core';
 import { Api, SearchResult } from '../core/api';
 import { I18n } from '../core/i18n';
 
 /**
- * Kelurahan names appear while you type. Addresses are looked up only when you
+ * Kelurahan, cities, housing estates and landmarks appear while you type. Addresses are looked up only when you
  * press Enter, because OpenStreetMap does not allow search-as-you-type.
  */
+const TALLEST = 340;
+
 @Component({
   selector: 'app-search-box',
+  host: { '(window:resize)': 'fit()' },
   template: `
     <form role="search" (submit)="submit($event)">
       <label for="place">{{ i18n.t('searchLabel') }}</label>
+      <div class="box" #field>
       <div class="field">
         <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" /><path d="m13.2 13.200 4 4" /></svg>
         <input
@@ -21,7 +25,9 @@ import { I18n } from '../core/i18n';
           (input)="type($any($event.target).value)" (keydown)="key($event)" (blur)="closeSoon()" (focus)="reopen()" />
         <button class="button primary" type="submit">{{ i18n.t('searchButton') }}</button>
       </div>
-      <ul id="places" role="listbox" [attr.aria-label]="i18n.t('searchLabel')" [hidden]="!open()">
+      <div class="list" [class.above]="above()" [hidden]="!open()">
+      @if (state() === 'similar') { <p class="note">{{ i18n.t('onlySimilar') }}</p> }
+      <ul id="places" role="listbox" [attr.aria-label]="i18n.t('searchLabel')" [style.max-height.px]="height()">
         @for (item of results(); track $index) {
           <li role="option" [id]="'place-' + $index" [attr.aria-selected]="active() === $index"
               (pointerdown)="$event.preventDefault()" (click)="pick(item)">
@@ -33,11 +39,13 @@ import { I18n } from '../core/i18n';
               (pointerdown)="$event.preventDefault()" (click)="findAddress()">{{ i18n.t('searchAddress', { q: text().trim() }) }}</li>
         }
       </ul>
+      </div>
+      </div>
       <p class="status" role="status">{{ message() }}</p>
+      <p class="sr" role="status">{{ state() === 'similar' ? i18n.t('onlySimilar') : '' }}</p>
     </form>
   `,
   styles: `
-    form { position: relative; }
     label { display: block; margin-bottom: 8px; font-size: .875rem; font-weight: 600; }
     .field { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 16px; border: 1.5px solid var(--line-strong);
       border-radius: 16px; background: #fff; box-shadow: 0 14px 34px #1a19161f; }
@@ -45,10 +53,13 @@ import { I18n } from '../core/i18n';
     svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
     input { flex: 1; min-width: 0; min-height: 46px; border: 0; outline: 0; background: none; color: var(--ink); font-size: 1rem; }
     input::placeholder { color: #6f6d68; opacity: 1; }
-    ul { position: absolute; z-index: 5; inset-inline: 0; top: calc(100% - var(--status, 0px)); margin: 6px 0 0; padding: 6px; list-style: none;
-      border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 24px 50px #1a191633; max-height: 330px; overflow: auto; }
-    form:has(.status:not(:empty)) ul { top: 92px; }
-    li { display: grid; gap: 1px; padding: 9px 12px; border-radius: 10px; cursor: pointer; }
+    .box { position: relative; }
+    .list { position: absolute; z-index: 5; inset-inline: 0; top: calc(100% + 8px); overflow: hidden; border-radius: 18px; background: #fff; box-shadow: 0 24px 50px #1a191640; }
+    .list.above { top: auto; bottom: calc(100% + 8px); }
+    .note { margin: 0; padding: 14px 18px 4px; color: var(--muted); font-size: .9375rem; }
+    .sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+    ul { margin: 0; padding: 6px; list-style: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #cfccc4 transparent; }
+    li { display: grid; gap: 1px; padding: 9px 12px; border-radius: 12px; cursor: pointer; }
     li b { font-weight: 600; }
     li span { color: var(--muted); font-size: .875rem; line-height: 1.4; }
     li:hover, li[aria-selected='true'] { background: #f3f2ef; }
@@ -66,7 +77,7 @@ export class SearchBox {
   protected readonly results = signal<SearchResult[]>([]);
   protected readonly showing = signal(false);
   protected readonly active = signal(-1);
-  protected readonly state = signal<'idle' | 'searching' | 'none' | 'down' | 'failed'>('idle');
+  protected readonly state = signal<'idle' | 'searching' | 'none' | 'similar' | 'down' | 'failed'>('idle');
   private readonly addressDone = signal(false);
 
   protected readonly canSearchAddress = computed(() => this.text().trim().length >= 3 && !this.addressDone());
@@ -81,6 +92,10 @@ export class SearchBox {
     }
   });
 
+  protected readonly above = signal(false);
+  protected readonly height = signal(TALLEST);
+  private readonly field = viewChild.required<ElementRef<HTMLElement>>('field');
+
   private request = 0;
   private timer?: ReturnType<typeof setTimeout>;
 
@@ -89,7 +104,7 @@ export class SearchBox {
     this.active.set(-1);
     this.addressDone.set(false);
     this.state.set('idle');
-    this.showing.set(true);
+    this.show();
     clearTimeout(this.timer);
     this.request++;
     if (value.trim().length < 2) {
@@ -105,9 +120,10 @@ export class SearchBox {
       this.showing.set(false);
     } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && count) {
       event.preventDefault();
-      this.showing.set(true);
+      this.show();
       const step = event.key === 'ArrowDown' ? 1 : -1;
       this.active.update((i) => (i < 0 && step < 0 ? count - 1 : (i + step + count) % count));
+      document.getElementById('place-' + this.active())?.scrollIntoView({ block: 'nearest' });
     }
   }
 
@@ -115,11 +131,17 @@ export class SearchBox {
     event.preventDefault();
     const chosen = this.results()[this.active()];
     if (chosen) return this.pick(chosen);
-    // An exact kelurahan name needs no address search.
-    const name = this.text().trim().toLowerCase();
-    const exact = this.results().find((r) => r.areaId !== null && r.name.toLowerCase() === name);
+    // An exact name needs no address search.
+    const exact = this.exact();
     if (exact) return this.pick(exact);
-    if (name.length >= 2) void this.findAddress();
+    if (this.text().trim().length >= 2) void this.findAddress();
+  }
+
+  /** An area with this name, or the only other place with it. */
+  private exact(): SearchResult | undefined {
+    const name = this.text().trim().replace(/\s+/g, ' ').toLowerCase();
+    const same = this.results().filter((r) => r.name.toLowerCase() === name);
+    return same.find((r) => r.areaId !== null) ?? (same.length === 1 ? same[0] : undefined);
   }
 
   protected async findAddress(): Promise<void> {
@@ -129,9 +151,10 @@ export class SearchBox {
     if (!found) return;
     this.addressDone.set(true);
     this.active.set(-1);
-    this.showing.set(true);
-    this.state.set(found.addressSearchFailed ? 'down' : found.results.length ? 'idle' : 'none');
-    if (found.results.length === 1 && !found.addressSearchFailed) this.pick(found.results[0]);
+    this.show();
+    this.state.set(found.addressSearchFailed ? 'down' : found.onlySimilar ? 'similar' : found.results.length ? 'idle' : 'none');
+    const only = found.results.length === 1 && !found.addressSearchFailed && !found.onlySimilar ? found.results[0] : this.exact();
+    if (only) this.pick(only);
   }
 
   protected pick(item: SearchResult): void {
@@ -142,7 +165,24 @@ export class SearchBox {
   }
 
   protected reopen(): void {
+    this.show();
+  }
+
+  private show(): void {
     this.showing.set(true);
+    this.fit();
+  }
+
+  /** Keeps the whole list on screen. It opens upwards when there is more room above the field. */
+  protected fit(): void {
+    if (!this.showing()) return;
+    const box = this.field().nativeElement.getBoundingClientRect();
+    const header = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0;
+    const below = window.innerHeight - box.bottom - 24;
+    const over = box.top - header - 24;
+    const up = below < 220 && over > below;
+    this.above.set(up);
+    this.height.set(Math.max(120, Math.min(TALLEST, up ? over : below)));
   }
 
   protected closeSoon(): void {

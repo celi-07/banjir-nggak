@@ -1,0 +1,18 @@
+{
+  // The site on Cloudflare. Build first, then: npx wrangler deploy
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "banjir-nggak",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "banjir-nggak.whiteeorangee.com", "custom_domain": true }],
+  "assets": {
+    "directory": "dist/web/browser",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // The Java API. A free host puts it to sleep after 15 quiet minutes, so it gets a visit every 10.
+  "vars": { "API_ORIGIN": "https://banjir-nggak-api.onrender.com" },
+  "triggers": { "crons": ["*/10 * * * *"] }
+}

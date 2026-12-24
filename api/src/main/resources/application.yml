@@ -7,6 +7,12 @@ spring:
     url: ${DATABASE_URL:jdbc:h2:file:./.local/banjir;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;RETENTION_TIME=0;DEFRAG_ALWAYS=TRUE}
     username: ${DATABASE_USER:sa}
     password: ${DATABASE_PASSWORD:}
+    hikari:
+      maximum-pool-size: 5
+      # Keeps the tables out of the schema that Supabase opens to the internet.
+      schema: ${DATABASE_SCHEMA:public}
+  flyway:
+    default-schema: ${DATABASE_SCHEMA:public}
   mvc:
     problemdetails:
       enabled: true
@@ -16,7 +22,6 @@ server:
     enabled: true
     mime-types: application/json,application/problem+json,application/octet-stream
     min-response-size: 1KB
-  forward-headers-strategy: ${FORWARD_HEADERS:none}
   shutdown: graceful
 management:
   endpoints:
@@ -29,3 +34,6 @@ app:
   # Leave empty to switch the review endpoints off.
   admin-token: ${ADMIN_TOKEN:}
   geocoder-url: ${GEOCODER_URL:https://nominatim.openstreetmap.org}
+  # The header with the visitor's address, set by web/worker.js. Used for rate limits.
+  visitor-header: ${VISITOR_HEADER:}
+  photon-url: ${PHOTON_URL:https://photon.komoot.io}
