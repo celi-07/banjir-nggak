@@ -10,3 +10,5 @@ web/.angular/
 .env
 .claude/
 .venv/
+# The film and its source are large
+promotional-video/

@@ -2,6 +2,10 @@
 
 **Live site: [banjir-nggak.whiteeorangee.com](https://banjir-nggak.whiteeorangee.com)**
 
+[![Watch the 72-second tour](docs/film.jpg)](https://celi-07.github.io/portfolio/#/item/banjir-nggak)
+
+[Watch the 72-second tour](https://celi-07.github.io/portfolio/#/item/banjir-nggak)
+
 Search any address in Indonesia. See how often flooding has been recorded there, and how likely a flood is when it rains.
 
 - **Floods in the news:** 122,352 across 509 regencies and cities plus Jakarta, January 2017 to July 2026, from Google's Groundsource.
