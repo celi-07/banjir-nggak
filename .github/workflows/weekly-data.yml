@@ -1,0 +1,33 @@
+name: Weekly data
+on:
+  schedule:
+    - cron: '0 20 * * 0'   # Monday 03.00 in Jakarta
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: weekly-data
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      # Old months and years are kept between runs, so only recent data is downloaded again.
+      - uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: raw-${{ github.run_id }}
+          restore-keys: raw-
+      - run: python pipeline/fetch.py
+      # Stops here if the data looks wrong. Nothing is committed and the site keeps last week's
+      # data. GitHub emails you when a scheduled run fails.
+      - run: python pipeline/build.py
+      - name: Save the new data
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/processed
+          git diff --cached --quiet || git commit -m "Data: weekly update"
+          git push

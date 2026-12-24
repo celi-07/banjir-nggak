@@ -1,0 +1,6 @@
+scikit-learn==1.10.0
+numpy
+# Only for pipeline/national.py
+openpyxl
+pyarrow
+shapely

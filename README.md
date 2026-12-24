@@ -1,0 +1,113 @@
+# Banjir nggak?
+
+Search any address in Indonesia. See how often flooding has been recorded there, and how likely a flood is when it rains.
+
+- **Floods in the news:** 122,352 across 509 regencies and cities plus Jakarta, January 2017 to July 2026, from Google's Groundsource.
+- **Official record:** 3,812 flood events per kelurahan and year in Jakarta, 2018–2025, from BPBD DKI Jakarta.
+- **Resident reports:** about 9,800 exact spots, depths, photos and posts from PetaBencana.id, Qlue and Detik.
+- **Posts from visitors:** shown as evidence after a check. They never change the flood count.
+
+| Folder | What it does | Built with |
+|---|---|---|
+| `pipeline/` | Downloads, cleans and checks the data | Python, no packages needed |
+| `ml/` | Trains and tests the false-report model and the flood-risk model | Python, scikit-learn |
+| `api/` | Search, flood history, evidence, posts | Java 17, Spring Boot, PostgreSQL |
+| `web/` | Map and pages in Indonesian and English | Angular, TypeScript, Leaflet |
+
+## Run it
+
+You need Java 17 and Node 24. Use two terminals. In the first:
+
+```powershell
+cd api; .\mvnw.cmd spring-boot:run
+```
+
+In the second:
+
+```powershell
+cd web; npm install; npm start
+```
+
+Open http://localhost:4200. The API stores its data in `api/.local`, so no database setup is needed. If the API will not start after being closed by force, delete that folder. It is rebuilt from the dataset, but posts sent to your local copy are lost. To use PostgreSQL instead, run `docker compose up --build`.
+
+To review posts, set `ADMIN_TOKEN` before starting the API, then open http://localhost:4200/review.
+
+## Test it
+
+```powershell
+cd api; .\mvnw.cmd test
+```
+```powershell
+cd web; npx ng test --watch=false
+```
+```powershell
+cd pipeline; python -m unittest
+```
+```powershell
+cd ml; python -m unittest
+```
+
+The API tests run on both H2 and a real PostgreSQL.
+
+## Update the data
+
+`.github/workflows/weekly-data.yml` does this every Monday. By hand:
+
+```powershell
+python pipeline/fetch.py; if ($?) { python pipeline/build.py }
+```
+
+BPBD's server often cuts downloads short, so a file is saved only if it is complete. `build.py` then refuses to replace the data if a year disappears, official events for a year drop by more than 10%, or reports drop by more than 5%.
+
+The raw files take about 100 MB in `data/raw` and are not committed. The app only needs `data/processed`, which is about 4 MB.
+
+## National data
+
+The news floods, regency borders and NASA rain are prepared once by `pipeline/national.py`, and the sea tides by `pipeline/tides.py`. They write three small files to `data/base`. The weekly job reads those files, so **news floods do not update weekly**. Run it again when Groundsource publishes a new version, then retrain with `ml/risk.py`:
+
+```powershell
+pip install -r ml/requirements.txt
+```
+```powershell
+python pipeline/national.py; if ($?) { python pipeline/tides.py }; if ($?) { python ml/risk.py }; if ($?) { python pipeline/build.py }
+```
+
+It downloads about 470 MB to `data/raw/national`, which you can delete afterwards. The tides take about 15 minutes, because the free service is used slowly. On Windows, keep the project in a short path, because the packages it needs fail to load from very long ones.
+
+BNPB's national database (DIBI) is not used. Its site says its content may not be used to train AI models.
+
+## How the data is cleaned
+
+PetaBencana's archive contains many drills and tests. These reports are left out:
+
+- **Reports the model does not believe.** It is a small machine learning model, described in [ml/README.md](ml/README.md).
+- **Reports from dry days** in that area, with under 5 mm of rain that day and the day before.
+- **Reports outside Indonesia's land.**
+
+Report text is never published, because it can contain names.
+
+## Settings for the API
+
+| Variable | Meaning |
+|---|---|
+| `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD` | PostgreSQL. Without them, a local H2 file is used |
+| `DATA_DIR` | Folder with `dataset.json.gz` and `map.bin` |
+| `ADMIN_TOKEN` | Password for `/review`. Empty turns reviewing off |
+| `ALLOWED_ORIGINS` | Only needed if the site calls the API from another domain |
+| `FORWARD_HEADERS` | Set to `native` behind a proxy, so rate limits see the visitor's address |
+
+Before deploying the site, put the API's address in `web/vercel.json`.
+
+## Limits
+
+- Outside Jakarta, a count is the number of days with flood news anywhere in the regency. Places with more news coverage look worse.
+- News floods were extracted by AI, so places and dates can be wrong. They have no link to the article, so the site offers a news search instead.
+- The flood chance is for news of a flood anywhere in the regency or city, not for one home. It is not an early warning.
+- Official counts cover a whole kelurahan and a whole year, not a street or a date.
+- No reports does not mean no floods. The site never calls a place safe.
+- BPBD's licence is not stated. Ask through its [data request form](https://bpbd.jakarta.go.id/permohonan-data) before a public launch.
+- Groundsource is CC BY 4.0 and the regency borders are CC BY 3.0 IGO. Both need credit, and so do the tides (Open-Meteo, CC BY 4.0, from Copernicus Marine).
+- PetaBencana's data is CC BY-NC 4.0: credit it, and do not use it commercially.
+- Address search uses the public Nominatim server, which suits light use only.
+
+Not affiliated with BPBD, PetaBencana, Google, NASA or any government.

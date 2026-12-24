@@ -1,0 +1,110 @@
+<a class="skip" href="#main" (click)="$event.preventDefault(); main.focus()">{{ i18n.t('skip') }}</a>
+
+<header class="site-header">
+  <nav [attr.aria-label]="i18n.t('navLabel')">
+    <a class="brand" href="/"><img src="favicon.svg" alt="" width="32" height="32" /><span>banjir nggak<span class="dot">?</span></span></a>
+    <div class="nav-links">
+      <a href="#read" (click)="$event.preventDefault(); read.scrollIntoView({ behavior: 'smooth' })">{{ i18n.t('navRead') }}</a>
+      <a href="#source" (click)="$event.preventDefault(); source.scrollIntoView({ behavior: 'smooth' })">{{ i18n.t('navSource') }}</a>
+      <button type="button" [attr.lang]="i18n.language() === 'id' ? 'en' : 'id'" (click)="i18n.toggle()">{{ i18n.t('otherLanguage') }}</button>
+    </div>
+    <button type="button" class="button primary" (click)="sendPost()">{{ i18n.t('sendPost') }}</button>
+  </nav>
+</header>
+
+<main id="main" #main tabindex="-1">
+  <section class="stage" [class.has-place]="place()">
+    <app-flood-map [data]="map()" [year]="year()" [focus]="focus()" [evidence]="evidence()"
+                   (areaPicked)="pickArea($event)" (pointPicked)="pickPoint($event)" />
+    <div class="haze" aria-hidden="true"></div>
+
+    <div class="side">
+      @if (place(); as p) {
+        <div class="panel"><div class="scroll">
+          <app-place-panel [place]="p" [label]="label()" (back)="reset()" (send)="sendPost()" />
+        </div></div>
+      } @else {
+        <div class="hero">
+          <p class="eyebrow">{{ i18n.t('eyebrow') }}</p>
+          <h1>{{ i18n.t('title1') }}&ngsp;<br />{{ i18n.t('title2') }}</h1>
+          <p class="lead">{{ i18n.t('lead') }}</p>
+          <app-search-box (picked)="pick($event)" />
+          <p class="examples">
+            <span>{{ i18n.t('try') }}</span>
+            @for (name of examples; track name) {
+              <button type="button" [disabled]="!map()" (click)="example(name)">{{ name }}</button>
+            }
+          </p>
+          <p class="hint">{{ i18n.t('orMap') }}</p>
+        </div>
+      }
+      <div role="status" class="notice">
+        @switch (state()) {
+          @case ('loading') { @if (!place()) { <p>{{ i18n.t('searching') }}</p> } }
+          @case ('outside') { <p>{{ i18n.t('outside') }}</p> }
+          @case ('failed') { <p>{{ i18n.t('loadFailed') }} <button type="button" (click)="retry()">{{ i18n.t('retry') }}</button></p> }
+        }
+        @if (mapFailed()) { <p>{{ i18n.t('loadFailed') }} <button type="button" (click)="loadMap()">{{ i18n.t('retry') }}</button></p> }
+      </div>
+    </div>
+
+    @if (map(); as m) {
+      <div class="controls">
+        <div class="legend">
+          <span>{{ year() === null ? i18n.t('legend') : i18n.t('legendYear', { year: year()! }) }}</span>
+          <ul>
+            @for (level of levels; track level) {
+              <li><i [style.background]="colors[level]"></i>{{ i18n.t($any('short' + level)) }}</li>
+            }
+            @if (evidence().length) { <li><i class="report"></i>{{ i18n.t('reportDot') }}</li> }
+          </ul>
+        </div>
+        <div class="years" role="group" [attr.aria-label]="i18n.t('period')">
+          <button type="button" [attr.aria-pressed]="year() === null" (click)="year.set(null)">{{ i18n.t('allYears') }}</button>
+          @for (y of m.years; track y) {
+            <button type="button" [attr.aria-pressed]="year() === y" (click)="year.set(y)">{{ y }}</button>
+          }
+        </div>
+      </div>
+    }
+  </section>
+
+  <section id="read" #read class="bento width">
+    <div class="tile intro">
+      <h2>{{ i18n.t('readTitle') }}</h2>
+      <p>{{ i18n.t('readLead') }}</p>
+    </div>
+    <div class="tile"><h3>{{ i18n.t('read1Title') }}</h3><p>{{ i18n.t('read1') }}</p></div>
+    <div class="tile"><h3>{{ i18n.t('read2Title') }}</h3><p>{{ i18n.t('read2') }}</p></div>
+    <div class="tile"><h3>{{ i18n.t('read3Title') }}</h3><p>{{ i18n.t('read3') }}</p></div>
+    @if (summary(); as s) {
+      <div class="tile city">
+        <h2>{{ i18n.t('cityTitle', { n: i18n.number(s.news + s.reports + total()) }) }}</h2>
+        <p>{{ i18n.t('cityLead', { news: i18n.number(s.news), reports: i18n.number(s.reports), official: i18n.number(total()) }) }}</p>
+        <h3>{{ i18n.t('cityChart') }}</h3>
+        <app-year-bars [years]="s.years" [height]="220" />
+      </div>
+    }
+  </section>
+
+  <section id="source" #source class="source width">
+    <h2>{{ i18n.t('sourceTitle') }}</h2>
+    <ul>
+      <li>{{ i18n.t('source1') }} <a href="https://gis-bpbd.jakarta.go.id/open-data-bpbd/" target="_blank" rel="noopener">gis-bpbd.jakarta.go.id</a></li>
+      <li>{{ i18n.t('sourceNews', { n: i18n.number(summary()?.news ?? 0), date: summary() ? i18n.date(summary()!.newsUntil) : '' }) }} <a href="https://doi.org/10.5281/zenodo.24553440" target="_blank" rel="noopener">Groundsource</a></li>
+      <li>{{ i18n.t('source2', { n: i18n.number(summary()?.reports ?? 0) }) }} <a href="https://petabencana.id/" target="_blank" rel="noopener">petabencana.id</a></li>
+      <li>{{ i18n.t('source3') }}</li>
+      <li>{{ i18n.t('sourceRisk') }}</li>
+      <li>{{ i18n.t('sourceBorders') }} <a href="https://www.geoboundaries.org/" target="_blank" rel="noopener">geoBoundaries</a></li>
+      <li>{{ i18n.t('source4') }}</li>
+      <li>{{ i18n.t('source5') }}</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="width">
+  <p>{{ i18n.t('independent') }}</p>
+  @if (summary(); as s) { <p>{{ i18n.t('updated', { date: i18n.date(s.updated) }) }}</p> }
+</footer>
+
+<app-post-dialog [place]="postPlace()" />

@@ -1,0 +1,6 @@
+**
+!api/pom.xml
+!api/mvnw
+!api/.mvn
+!api/src
+!data/processed

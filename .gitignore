@@ -1,0 +1,12 @@
+# Raw downloads are large and can be fetched again
+data/raw/
+*.part
+__pycache__/
+api/.local/
+api/target/
+web/node_modules/
+web/dist/
+web/.angular/
+.env
+.claude/settings.local.json
+.venv/

@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: banjir-nggak
+  # Without DATABASE_URL the API uses a local H2 file, so it runs with no setup.
+  # DEFRAG_ALWAYS gives back the space of old data when the API closes. Without it the file grows by about 300 MB a week.
+  datasource:
+    url: ${DATABASE_URL:jdbc:h2:file:./.local/banjir;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;RETENTION_TIME=0;DEFRAG_ALWAYS=TRUE}
+    username: ${DATABASE_USER:sa}
+    password: ${DATABASE_PASSWORD:}
+  mvc:
+    problemdetails:
+      enabled: true
+server:
+  port: ${PORT:8080}
+  compression:
+    enabled: true
+    mime-types: application/json,application/problem+json,application/octet-stream
+    min-response-size: 1KB
+  forward-headers-strategy: ${FORWARD_HEADERS:none}
+  shutdown: graceful
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+app:
+  data-dir: ${DATA_DIR:../data/processed}
+  allowed-origins: ${ALLOWED_ORIGINS:http://localhost:4200}
+  # Leave empty to switch the review endpoints off.
+  admin-token: ${ADMIN_TOKEN:}
+  geocoder-url: ${GEOCODER_URL:https://nominatim.openstreetmap.org}
