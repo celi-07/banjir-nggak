@@ -90,7 +90,7 @@ python pipeline/national.py; if ($?) { python pipeline/tides.py }; if ($?) { pyt
 
 It downloads about 470 MB to `data/raw/national`, which you can delete afterwards. The tides take about 15 minutes, because the free service is used slowly. On Windows, keep the project in a short path, because the packages it needs fail to load from very long ones.
 
-Housing estates and landmarks for the search come from `pipeline/places.py`, also run by hand (`pip install duckdb`). It keeps about 30,000 of Overture's 2.3 million Indonesian places: names that several records confirm, without people's own homes and businesses.
+Housing estates and landmarks for the search come from `pipeline/places.py`, also run by hand (`pip install duckdb`). It keeps about 30,000 of Overture's 2.3 million Indonesian places: names that several records confirm or that clearly say they are a housing estate, without people's own homes and businesses.
 
 BNPB's national database (DIBI) is not used. Its site says its content may not be used to train AI models.
 
