@@ -159,6 +159,7 @@ export class FloodMap {
     const year = this.year();
     const index = year === null ? -1 : (this.data()?.years.indexOf(year) ?? -1);
     const focused = this.focus()?.areaId;
+    const zoom = this.map.getZoom();
     for (const [id, shape] of this.shapes) {
       const area = this.areas.get(id)!;
       const events = index < 0 ? area.events.reduce((a, b) => a + b, 0) : area.events[index];
@@ -166,8 +167,8 @@ export class FloodMap {
       const chosen = id === focused;
       shape.setStyle({
         fillColor: LEVEL_COLORS[level],
-        fillOpacity: this.fillOpacity(area.kind, focused !== undefined && !chosen),
-        weight: this.borderWidth(area.kind, chosen),
+        fillOpacity: fillOpacity(area.kind, zoom, focused !== undefined && !chosen),
+        weight: borderWidth(area.kind, zoom, chosen),
         color: chosen ? '#1a1916' : '#fffdfa',
       });
       const text = area.kind === 'kelurahan' ? 'eventsCount' : 'newsDaysCount';
@@ -232,26 +233,25 @@ export class FloodMap {
       }).addTo(this.extras);
     }
   }
+}
 
-  /** Streets must stay readable up close, and regency borders are too coarse to show there. */
-  private fillOpacity(kind: Kind, faded: boolean): number {
-    if (this.map.getZoom() >= STREET_ZOOM) {
-      return kind === 'regency' ? 0 : 0.22;
-    }
-    return faded ? 0.55 : 0.82;
+/** Streets must stay readable up close, and regency borders are too coarse to show there. */
+function fillOpacity(kind: Kind, zoom: number, faded: boolean): number {
+  if (zoom >= STREET_ZOOM) {
+    return kind === 'regency' ? 0 : 0.22;
   }
+  return faded ? 0.55 : 0.82;
+}
 
-  private borderWidth(kind: Kind, chosen: boolean): number {
-    const zoom = this.map.getZoom();
-    if (kind === 'regency' && zoom >= STREET_ZOOM) {
-      return 0;
-    }
-    if (chosen) {
-      return 3;
-    }
-    if (zoom < KELURAHAN_ZOOM) {
-      return kind === 'kelurahan' ? 0 : 0.5;
-    }
-    return 1;
+function borderWidth(kind: Kind, zoom: number, chosen: boolean): number {
+  if (kind === 'regency' && zoom >= STREET_ZOOM) {
+    return 0;
   }
+  if (chosen) {
+    return 3;
+  }
+  if (zoom < KELURAHAN_ZOOM) {
+    return kind === 'kelurahan' ? 0 : 0.5;
+  }
+  return 1;
 }
