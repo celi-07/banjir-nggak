@@ -144,7 +144,7 @@ The weekly data commit makes Vercel build the API again.
 - Official counts cover a whole kelurahan and a whole year, not a street or a date.
 - No reports does not mean no floods. The site never calls a place safe.
 - BPBD's licence is not stated. Ask through its [data request form](https://bpbd.jakarta.go.id/permohonan-data) before a public launch.
-- Groundsource is CC BY 4.0 and the regency borders are CC BY 3.0 IGO. Both need credit, and so do the tides (Open-Meteo, CC BY 4.0, from Copernicus Marine).
+- Groundsource is CC BY 4.0 and the regency borders are CC BY 3.0 IGO. Both need credit, and so do the tides (Open-Meteo, CC BY 4.0, from Copernicus Marine). The land borders with other countries are from Natural Earth (public domain).
 - PetaBencana's data is CC BY-NC 4.0: credit it, and do not use it commercially.
 - Address search uses the public Nominatim and Photon servers, which suit light use only.
 - Housing estates come from [Overture Maps](https://overturemaps.org/) (CDLA Permissive 2.0 and Apache 2.0). People placed many of them by hand, so a pin can be wrong.
