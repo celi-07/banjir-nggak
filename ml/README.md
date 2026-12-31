@@ -41,7 +41,7 @@ A logistic regression on 9 numbers: rain today, rain above 20 mm today, yesterda
 | Flood history only | 0.730 | 0.103 |
 | Rain only | 0.751 | 0.132 |
 | Rain and history (first version) | 0.827 | 0.216 |
-| **With tide and very heavy rain** | **0.832** | **0.221** |
+| **With tide and very heavy rain** | **0.832** | **0.220** |
 
 Its percentages can be taken at face value for most days:
 
@@ -56,11 +56,12 @@ The version on the site is then trained again on all the data.
 
 ### Tides
 
-Many coastal places flood on dry days when the sea is high (*rob*). From 2015 to July 2026, flood news on dry days near the coast was almost 6 times as common at the highest tides (1.8% of days) as at the lowest (0.3%).
+Many coastal places flood on dry days when the sea is high (*rob*). From 2015 to July 2026, flood news on dry days near the coast was about 6 times as common at the highest tides (about 2% of days) as at the lowest (0.3%).
 
 - **The full moon is not enough.** Around Jakarta Utara and Medan, dry-day floods came near full and new moon. In Semarang and Demak they did not, because the tide there follows another rhythm.
 - **So the tide is calculated for each coast.** Sea levels were available only for 2026. `pipeline/tides.py` finds the strength of twelve known tidal cycles in that year, and they give the tide on any date. On nine coasts checked with months it had not seen, it matched the real sea level (correlation 0.92 to 0.99).
-- **It is still too low on dry coastal days:** at the highest tides it predicted 1.4%, and 2.6% happened. Storm waves, broken dikes and sinking land are not in the model.
+- **It is still too low on dry coastal days:** at the highest tides it predicted 1.5%, and 2.7% happened. Storm waves, broken dikes and sinking land are not in the model.
+- **The coast is the outer edge of all regencies joined together.** The first version counted every border that no neighbour shared. Cities inside a regency, like Kota Malang, and places around lakes, like Toba, then looked coastal. Fixing it took the tide away from 20 regencies, corrected the distance for others and changed no chance by more than 1.3 percentage points. Land borders with Malaysia, Papua New Guinea and Timor-Leste are left out too, using Natural Earth.
 - **The site mentions the tide only** within 10 km of the sea, and only where it raises the chance.
 
 The two additions were chosen on 2024, not on the test period.
