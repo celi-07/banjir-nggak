@@ -9,10 +9,10 @@ import {
   viewChild,
 } from '@angular/core';
 import * as L from 'leaflet';
-import { Evidence, Kind } from '../core/api';
-import { I18n } from '../core/i18n';
-import { LEVEL_COLORS, YEAR_STEPS, levelOf } from '../core/levels';
-import { MapArea, MapData } from '../core/map-data';
+import { Evidence, Kind } from '../../core/api';
+import { I18n } from '../../core/i18n';
+import { LEVEL_COLORS, YEAR_STEPS, levelOf } from '../../core/levels';
+import { MapArea, MapData } from '../../core/map-data';
 
 export interface Focus {
   areaId: number;
@@ -60,22 +60,26 @@ export class FloodMap {
       this.show();
       this.mark();
     });
+
     effect(() => {
       this.data();
       this.draw();
       this.paint();
       this.show();
     });
+
     effect(() => {
       this.year();
       this.focus();
       this.i18n.language();
       this.paint();
     });
+
     effect(() => {
       this.focus();
       this.show();
     });
+
     effect(() => {
       this.focus();
       this.evidence();
@@ -85,6 +89,7 @@ export class FloodMap {
 
   private create(): void {
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     const map = L.map(this.host().nativeElement, {
       zoomControl: false,
       // The page scrolls past the map, so the wheel zooms only after a click on it.
@@ -99,6 +104,7 @@ export class FloodMap {
       fadeAnimation: !calm,
       attributionControl: false,
     }).setView([-2.5, 118], 5);
+
     L.control.attribution({ position: 'bottomright', prefix: false }).addTo(map);
     L.control.zoom({ position: 'topright' }).addTo(map);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -118,11 +124,15 @@ export class FloodMap {
 
   private draw(): void {
     const data = this.data();
-    if (!this.map || !data || this.shapes.size) return;
+    if (!this.map || !data || this.shapes.size) {
+      return;
+    }
+
     // A city can lie inside a regency, so the larger one goes underneath.
     const bySize = data.areas
       .map((area) => ({ area, box: L.latLngBounds(area.rings.flat()) }))
       .sort((a, b) => size(b.box) - size(a.box));
+
     for (const { area } of bySize) {
       const shape = L.polygon(area.rings, { weight: 1, color: '#fffdfa', opacity: 0.9 });
       shape.bindTooltip('', {
@@ -134,11 +144,13 @@ export class FloodMap {
       shape.on('click', (e: L.LeafletMouseEvent) => {
         L.DomEvent.stopPropagation(e);
         // Close up you mean this street; from afar you mean this area.
-        if (area.kind === 'kelurahan' && this.map!.getZoom() < KELURAHAN_ZOOM)
+        if (area.kind === 'kelurahan' && this.map!.getZoom() < KELURAHAN_ZOOM) {
           this.map!.fitBounds(this.jakarta!, this.padding());
-        else if (this.map!.getZoom() >= STREET_ZOOM)
+        } else if (this.map!.getZoom() >= STREET_ZOOM) {
           this.pointPicked.emit([e.latlng.lat, e.latlng.lng]);
-        else this.areaPicked.emit(area.id);
+        } else {
+          this.areaPicked.emit(area.id);
+        }
       });
       shape.addTo(this.map);
       this.shapes.set(area.id, shape);
@@ -155,7 +167,9 @@ export class FloodMap {
   }
 
   private paint(): void {
-    if (!this.map) return;
+    if (!this.map) {
+      return;
+    }
     const year = this.year();
     const index = year === null ? -1 : (this.data()?.years.indexOf(year) ?? -1);
     const focused = this.focus()?.areaId;
@@ -175,23 +189,33 @@ export class FloodMap {
       const count = this.i18n.t(text, { n: this.i18n.number(events) });
       shape.setTooltipContent(`<b>${area.name}</b><br>${count}`);
       // A regency on top would hide the cities inside it.
-      if (chosen && area.kind === 'kelurahan') shape.bringToFront();
+      if (chosen && area.kind === 'kelurahan') {
+        shape.bringToFront();
+      }
     }
   }
 
   private show(): void {
-    if (!this.map || !this.everything) return;
+    if (!this.map || !this.everything) {
+      return;
+    }
     const focus = this.focus();
+
     const target = focus?.point
       ? L.latLng(focus.point).toBounds(1300)
       : focus
         ? this.shapes.get(focus.areaId)?.getBounds()
         : this.everything;
-    if (!target) return;
+
+    if (!target) {
+      return;
+    }
     // Leaflet ignores a move that starts during another one, so the first is instant
     // and nothing moves again until the place changes.
     const key = focus ? `${focus.areaId}/${focus.point}` : 'all';
-    if (key === this.shown) return;
+    if (key === this.shown) {
+      return;
+    }
     this.map.fitBounds(target, { ...this.padding(), maxZoom: 16, animate: this.shown !== null });
     this.shown = key;
   }
@@ -204,7 +228,9 @@ export class FloodMap {
   }
 
   private mark(): void {
-    if (!this.map) return;
+    if (!this.map) {
+      return;
+    }
     this.extras.clearLayers();
     for (const item of this.evidence()) {
       L.circleMarker([item.lat, item.lon], {

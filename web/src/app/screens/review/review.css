@@ -1,0 +1,45 @@
+main {
+  width: min(720px, calc(100% - 32px));
+  margin: 48px auto;
+}
+h1 {
+  letter-spacing: -0.04em;
+}
+form {
+  display: grid;
+  gap: 8px;
+  max-width: 360px;
+}
+input {
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1.5px solid #a9a69e;
+  border-radius: 12px;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.tabs [aria-pressed='true'] {
+  border-color: var(--ink);
+  border-width: 2px;
+}
+article {
+  margin-bottom: 12px;
+  padding: 20px;
+  border-radius: 18px;
+  background: #fffdfa;
+  overflow-wrap: anywhere;
+}
+h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+article p {
+  margin: 6px 0 12px;
+}
+article .button {
+  margin-right: 8px;
+}

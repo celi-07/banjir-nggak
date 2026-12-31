@@ -26,6 +26,7 @@ export function readMap(buffer: ArrayBuffer): MapData {
   const u8 = () => view.getUint8(at++);
   const u16 = () => view.getUint16((at += 2) - 2, true);
   const i32 = () => view.getInt32((at += 4) - 4, true);
+
   const string = () => {
     const length = u8();
     return text.decode(new Uint8Array(buffer, (at += length) - length, length));
@@ -38,6 +39,7 @@ export function readMap(buffer: ArrayBuffer): MapData {
   const count = u16();
   const first = u16();
   const years = Array.from({ length: u8() }, (_, i) => first + i);
+
   const areas = Array.from({ length: count }, (): MapArea => ({
     id: u16(),
     kind: u8() ? 'regency' : 'kelurahan',
@@ -53,5 +55,6 @@ export function readMap(buffer: ArrayBuffer): MapData {
       }),
     ),
   }));
+
   return { years, areas };
 }

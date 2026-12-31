@@ -1,0 +1,58 @@
+<dialog #dialog aria-labelledby="post-title" (click)="closeOutside($event)">
+  <form (submit)="send($event)" novalidate>
+    <h2 id="post-title">{{ i18n.t('formTitle') }}</h2>
+    @if (done()) {
+      <p role="status">{{ i18n.t('formDone') }}</p>
+      <div class="actions">
+        <button type="button" class="button primary" (click)="dialog.close()">
+          {{ i18n.t('close') }}
+        </button>
+      </div>
+    } @else if (place(); as p) {
+      <p class="lead">{{ i18n.t('formLead') }}</p>
+      <p class="place">
+        <span>{{ i18n.t('formPlace') }}</span><b>{{ p.name }}</b>
+      </p>
+      <label for="post-url">{{ i18n.t('formUrl') }}</label>
+      <input
+        id="post-url"
+        type="url"
+        inputmode="url"
+        autocomplete="off"
+        placeholder="https://"
+        aria-describedby="post-hint post-error"
+        [attr.aria-invalid]="error() === 'UNSUPPORTED_LINK'"
+        [value]="url()"
+        (input)="url.set($any($event.target).value)"
+      />
+      <small id="post-hint">{{ i18n.t('formUrlHint') }}</small>
+      <label for="post-date">{{ i18n.t('formDate') }}</label>
+      <input
+        id="post-date"
+        type="date"
+        min="2007-01-01"
+        [max]="today"
+        aria-describedby="post-error"
+        [attr.aria-invalid]="error() === 'INVALID_DATE'"
+        [value]="date()"
+        (input)="date.set($any($event.target).value)"
+      />
+      <p id="post-error" class="error" role="alert">{{ error() ? i18n.t(error()!) : '' }}</p>
+      <div class="actions">
+        <button type="button" class="button quiet" (click)="dialog.close()">
+          {{ i18n.t('cancel') }}
+        </button>
+        <button type="submit" class="button primary" [disabled]="busy()">
+          {{ i18n.t(busy() ? 'formSending' : 'formSend') }}
+        </button>
+      </div>
+    } @else {
+      <p>{{ i18n.t('formNoPlace') }}</p>
+      <div class="actions">
+        <button type="button" class="button primary" (click)="dialog.close()">
+          {{ i18n.t('close') }}
+        </button>
+      </div>
+    }
+  </form>
+</dialog>

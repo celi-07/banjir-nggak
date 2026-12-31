@@ -356,7 +356,9 @@ export class I18n {
     } catch {
       // Same as above.
     }
-    if (saved === 'id' || saved === 'en') return saved;
+    if (saved === 'id' || saved === 'en') {
+      return saved;
+    }
     return navigator.language.toLowerCase().startsWith('en') ? 'en' : 'id';
   }
 }

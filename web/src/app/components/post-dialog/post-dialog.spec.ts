@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Api } from '../core/api';
+import { Api } from '../../core/api';
 import { PostDialog } from './post-dialog';
 
 describe('PostDialog', () => {
