@@ -83,7 +83,21 @@ The raw files take about 100 MB in `data/raw` and are not committed. The app onl
 
 ## National data
 
-The news floods, regency borders and NASA rain are prepared once by `pipeline/national.py`, and the sea tides by `pipeline/tides.py`. They write three small files to `data/base`. The weekly job reads those files, so **news floods do not update weekly**. Run it again when Groundsource publishes a new version, then retrain with `ml/risk.py`:
+The news floods, regency borders and NASA rain are prepared by `pipeline/national.py`, and the sea tides by `pipeline/tides.py`. They write three small files to `data/base`.
+
+**The weekly job looks for a new version of Groundsource.** Google publishes one only now and then (February and November 2026 so far), so in most weeks nothing changes here. When the file is new, the job prepares the floods again, retrains with `ml/risk.py` and builds the site's data from the result.
+
+Nobody watches that run, so it stops if something looks wrong:
+
+- The download is damaged, a year lost more than 20% of its floods, or the floods end earlier than before.
+- The new model is clearly worse (AUC down by more than 0.02), or what it predicts for a rain band is more than twice, or less than half, of what happened.
+- A chance for any city moves by more than 25 percentage points.
+
+The site then keeps the last model, the resident reports are still updated, and GitHub sends an email. It tries again the next week.
+
+**A large change by Google is meant to stop here.** From February to November 2026 it renamed columns and removed about 60% of the floods, which moved chances by up to 23 points. If you have looked at such a version and want it, start **Weekly data** in GitHub Actions and tick *accept*. Renamed columns need a change in `national.py`.
+
+To retrain without a new version, start **Weekly data** in GitHub Actions and tick *retrain*. By hand, with `--force` after `national.py` and `risk.py` to accept a refused version:
 
 ```powershell
 pip install -r ml/requirements.txt
@@ -92,7 +106,7 @@ pip install -r ml/requirements.txt
 python pipeline/national.py; if ($?) { python pipeline/tides.py }; if ($?) { python ml/risk.py }; if ($?) { python pipeline/build.py }
 ```
 
-It downloads about 470 MB to `data/raw/national`, which you can delete afterwards. The tides take about 15 minutes, because the free service is used slowly. On Windows, keep the project in a short path, because the packages it needs fail to load from very long ones.
+It downloads about 470 MB to `data/raw/national`, which you can delete afterwards. Tides are only fetched for stretches of coast that are not in `data/base/tides.json.gz` yet. On Windows, keep the project in a short path, because the packages it needs fail to load from very long ones.
 
 Housing estates and landmarks for the search come from `pipeline/places.py`, also run by hand (`pip install duckdb`). It keeps about 30,000 of Overture's 2.3 million Indonesian places: names that several records confirm or that clearly say they are a housing estate, without people's own homes and businesses.
 
@@ -144,7 +158,7 @@ The weekly data commit makes Vercel build the API again.
 - Official counts cover a whole kelurahan and a whole year, not a street or a date.
 - No reports does not mean no floods. The site never calls a place safe.
 - BPBD's licence is not stated. Ask through its [data request form](https://bpbd.jakarta.go.id/permohonan-data) before a public launch.
-- Groundsource is CC BY 4.0 and the regency borders are CC BY 3.0 IGO. Both need credit, and so do the tides (Open-Meteo, CC BY 4.0, from Copernicus Marine).
+- Groundsource is CC BY 4.0 and the regency borders are CC BY 3.0 IGO. Both need credit, and so do the tides (Open-Meteo, CC BY 4.0, from Copernicus Marine). The land borders with other countries are from Natural Earth (public domain).
 - PetaBencana's data is CC BY-NC 4.0: credit it, and do not use it commercially.
 - Address search uses the public Nominatim and Photon servers, which suit light use only.
 - Housing estates come from [Overture Maps](https://overturemaps.org/) (CDLA Permissive 2.0 and Apache 2.0). People placed many of them by hand, so a pin can be wrong.

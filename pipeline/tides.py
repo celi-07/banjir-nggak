@@ -1,7 +1,9 @@
-"""Calculates the highest tide of each day, at the coast near each regency. Run by hand, like
+"""Calculates the highest tide of each day, at the coast near each regency. Runs after
 national.py.
 
-    python pipeline/tides.py        (about 15 minutes, because the free service is used slowly)
+    pip install -r ml/requirements.txt
+    python pipeline/tides.py        (about 15 minutes the first time, because the free service
+                                    is used slowly)
 
 Open-Meteo has sea levels only from 2026. Tides repeat with the moon and the sun, so one year is
 enough to find the strength of twelve known cycles at each coast, and those give the tide on any
@@ -9,7 +11,10 @@ date. On hours the fit had not seen, it agreed with the real sea level (correlat
 0.99).
 
 Writes data/base/tides.json.gz: for each stretch of coast, the 25 numbers of the fit and its
-regencies. Sea levels: Open-Meteo Marine API (CC BY 4.0), from Copernicus Marine / Meteo-France.
+regencies. A stretch that is already in the file keeps its fit, because the cycles of a coast do not
+change. Delete the file to calculate everything again.
+
+Sea levels: Open-Meteo Marine API (CC BY 4.0), from Copernicus Marine / Meteo-France.
 """
 
 import collections
@@ -17,11 +22,10 @@ import datetime as dt
 import json
 import sys
 import time
-import urllib.error
-import urllib.request
 
 import build
 import numpy as np
+from fetch import get_json, save
 
 RAW, FILE = build.RAW / "tides", build.BASE / "tides.json.gz"
 SEA_LEVEL = (
@@ -30,6 +34,13 @@ SEA_LEVEL = (
 )
 FIRST, LAST = "2026-01-01", "2026-12-20"
 NEAR_SEA_KM = 30
+# Land borders with Malaysia, Papua New Guinea and Timor-Leste. They lie up to a few km from the
+# borders in national.json.gz, so points this close to them are not coast.
+LAND_BORDERS = (
+    "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/"
+    "ne_10m_admin_0_boundary_lines_land.geojson"
+)
+SAME_BORDER_KM = 5
 START = dt.datetime(2015, 1, 1)  # hours are counted from here, in GMT
 WIB = 7
 # Degrees an hour. The last two are the seasons, the two before them the moon's month and half
@@ -104,20 +115,42 @@ def daily_high(count, days):
     return table, km
 
 
-def coasts(regencies):
-    """Groups regencies by the nearest stretch of coast: border points that no other regency
-    shares.
+def land_borders():
+    path = build.RAW / "land-borders.geojson"
+    if not path.exists():
+        save(path, get_json(LAND_BORDERS, timeout=60, tries=5))
+    return [
+        f["geometry"]
+        for f in build.load(path)["features"]
+        if "IDN" in (f["properties"]["ADM0_A3_L"], f["properties"]["ADM0_A3_R"])
+    ]
+
+
+def coasts(regencies, borders):
+    """Groups regencies by the nearest stretch of coast: the outer edge of all regencies joined
+    together. A city inside a regency, like Kota Malang, and lakes, like Toba, are not on that
+    edge, so they do not count as sea. Neither do land borders with
+    other countries.
     """
-    shared = collections.Counter(
-        p for r in regencies for p in {tuple(q) for ring in r["rings"] for q in ring}
-    )
+    import shapely  # only needed here, so ml/risk.py and the tests run without it
+
+    def joined(rings):
+        whole = shapely.union_all([shapely.make_valid(shapely.Polygon(r)) for r in rings])
+        return [p.exterior.coords for p in shapely.get_parts(whole) if p.geom_type == "Polygon"]
+
+    # Joined twice: the first time leaves lakes as holes, and the second fills them, together with
+    # islands in them, like Samosir.
+    outlines = joined(joined([ring for r in regencies for ring in r["rings"]]))
+    edge = {point for outline in outlines for point in outline}
+    abroad = shapely.union_all([shapely.from_geojson(json.dumps(b)) for b in borders])
+    abroad = shapely.buffer(abroad, SAME_BORDER_KM / 111)
+    shapely.prepare(abroad)
     shore = [
-        (ring[i][1] / build.SCALE, ring[i][0] / build.SCALE)
+        (y / build.SCALE, x / build.SCALE)
         for r in regencies
         for ring in r["rings"]
-        for i in range(len(ring))
-        if shared[tuple(ring[i])] == 1
-        and 1 in (shared[tuple(ring[i - 1])], shared[tuple(ring[(i + 1) % len(ring)])])
+        for x, y in ring
+        if (x, y) in edge and not shapely.contains_xy(abroad, x / build.SCALE, y / build.SCALE)
     ]
     groups = collections.defaultdict(list)
     for index, r in enumerate(regencies):
@@ -131,13 +164,13 @@ def coasts(regencies):
     return groups
 
 
-def fetch(groups):
+def fetch(groups):  # only the stretches of coast that have no fit yet
     RAW.mkdir(parents=True, exist_ok=True)
     started, used = time.time(), 0
 
     def levels(lat, lon, first, last):
-        with urllib.request.urlopen(SEA_LEVEL.format(lat, lon, first, last), timeout=60) as r:
-            return json.load(r)["hourly"]["sea_level_height_msl"]
+        url = SEA_LEVEL.format(lat, lon, first, last)
+        return get_json(url, timeout=60, tries=5)["hourly"]["sea_level_height_msl"]
 
     for (lat, lon), members in groups.items():
         path = RAW / f"{lat}_{lon}.json"
@@ -161,39 +194,42 @@ def fetch(groups):
                 found = levels(y + dy, x + dx, FIRST, LAST)
                 used += 26
                 break
-        path.write_text(json.dumps({"ids": [m[0] for m in members], "v": found}))
+        path.write_text(json.dumps({"v": found}))
         time.sleep(
             max(0, used / 500 * 60 - (time.time() - started))
         )  # the free limit is 600 a minute
 
 
 def main():
-    groups = coasts(build.load_gz(build.BASE / "national.json.gz")["regencies"])
-    fetch(groups)
-    km = {m[0]: m[2] for members in groups.values() for m in members}
+    groups = coasts(build.load_gz(build.BASE / "national.json.gz")["regencies"], land_borders())
+    last = build.load_gz(FILE) if FILE.exists() else {"coasts": []}
+    fits = {tuple(c["cell"]): c["fit"] for c in last["coasts"] if "cell" in c}
+    fits |= {tuple(cell): None for cell in last.get("noSea", [])}
+    fetch({cell: members for cell, members in groups.items() if cell not in fits})
     first_hour = (dt.datetime.fromisoformat(FIRST) - START).total_seconds() / 3600
     result = []
-    for path in sorted(RAW.glob("*.json")):
-        file = build.load(path)
-        if file["v"]:
+    for cell, members in sorted(groups.items()):
+        if cell not in fits:
+            levels = build.load(RAW / f"{cell[0]}_{cell[1]}.json")["v"]
+            fits[cell] = fit(levels, first_hour).round(5).tolist() if levels else None
+        if fits[cell]:
             result.append(
                 {
-                    "regencies": file["ids"],
-                    "km": [km[i] for i in file["ids"]],
-                    "fit": fit(file["v"], first_hour).round(5).tolist(),
+                    "cell": cell,
+                    "regencies": [m[0] for m in members],
+                    "km": [m[2] for m in members],
+                    "fit": fits[cell],
                 }
             )
     if len(result) < 200:
         sys.exit(f"Only {len(result)} coasts have data, so nothing was saved.")
-    build.save_gz(FILE, {"coasts": result})
+    no_sea = sorted(cell for cell, found in fits.items() if not found)
+    build.save_gz(FILE, {"coasts": result, "noSea": no_sea})
     print(len(result), "coasts for", sum(len(c["regencies"]) for c in result), "regencies")
 
 
 if __name__ == "__main__":
     try:
         main()
-    except urllib.error.HTTPError as error:
-        sys.exit(
-            f"The sea level service refused: {error.code}. "
-            "Files so far are kept. Run this again in an hour."
-        )
+    except RuntimeError as error:
+        sys.exit(f"{error}\nFiles so far are kept. Run this again in an hour.")
