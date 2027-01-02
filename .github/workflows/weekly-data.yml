@@ -3,13 +3,18 @@ on:
   schedule:
     - cron: '0 20 * * 0'   # Monday 03.00 in Jakarta
   workflow_dispatch:
+    inputs:
+      retrain:
+        description: Prepare the news floods again and retrain, even without a new Groundsource
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency: weekly-data
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 210
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,6 +25,27 @@ jobs:
           path: data/raw
           key: raw-${{ github.run_id }}
           restore-keys: raw-
+      - name: Look for a new version of Groundsource
+        id: google
+        continue-on-error: true
+        run: python pipeline/groundsource.py >> "$GITHUB_OUTPUT"
+      # Only a few times a year. Every script stops if its result looks wrong.
+      - name: Prepare the news floods and retrain
+        id: retrain
+        if: steps.google.outputs.new == 'true' || inputs.retrain
+        continue-on-error: true
+        timeout-minutes: 120
+        run: |
+          pip install --quiet -r ml/requirements.txt
+          rm -rf data/raw/national
+          python pipeline/national.py
+          python pipeline/tides.py
+          python ml/risk.py
+          (cd ml && python -m unittest)
+      - name: Keep the last model if that failed
+        if: steps.retrain.outcome == 'failure'
+        run: git checkout -- data/base pipeline/risk.json
+      - run: rm -rf data/raw/national   # too large for the cache
       - run: python pipeline/fetch.py
       # Stops here if the data looks wrong. Nothing is committed and the site keeps last week's
       # data. GitHub emails you when a scheduled run fails.
@@ -28,7 +54,13 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/processed
+          git add data/processed data/base pipeline/risk.json
           git diff --cached --quiet || git commit -m "Data: weekly update"
           git pull --rebase --quiet
           git push
+      # The reports are updated either way. This only makes GitHub send the email.
+      - name: Report a failed check or training
+        if: steps.google.outcome == 'failure' || steps.retrain.outcome == 'failure'
+        run: |
+          echo "::error::The weekly data was saved, but checking Groundsource or retraining failed. The last model is still used."
+          exit 1

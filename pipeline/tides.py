@@ -1,8 +1,9 @@
-"""Calculates the highest tide of each day, at the coast near each regency. Run by hand, like
+"""Calculates the highest tide of each day, at the coast near each regency. Runs after
 national.py.
 
     pip install -r ml/requirements.txt
-    python pipeline/tides.py        (about 15 minutes, because the free service is used slowly)
+    python pipeline/tides.py        (about 15 minutes the first time, because the free service
+                                    is used slowly)
 
 Open-Meteo has sea levels only from 2026. Tides repeat with the moon and the sun, so one year is
 enough to find the strength of twelve known cycles at each coast, and those give the tide on any
@@ -10,7 +11,10 @@ date. On hours the fit had not seen, it agreed with the real sea level (correlat
 0.99).
 
 Writes data/base/tides.json.gz: for each stretch of coast, the 25 numbers of the fit and its
-regencies. Sea levels: Open-Meteo Marine API (CC BY 4.0), from Copernicus Marine / Meteo-France.
+regencies. A stretch that is already in the file keeps its fit, because the cycles of a coast do not
+change. Delete the file to calculate everything again.
+
+Sea levels: Open-Meteo Marine API (CC BY 4.0), from Copernicus Marine / Meteo-France.
 """
 
 import collections
@@ -163,7 +167,7 @@ def coasts(regencies, borders):
     return groups
 
 
-def fetch(groups):
+def fetch(groups):  # only the stretches of coast that have no fit yet
     RAW.mkdir(parents=True, exist_ok=True)
     started, used = time.time(), 0
 
@@ -201,17 +205,22 @@ def fetch(groups):
 
 def main():
     groups = coasts(build.load_gz(build.BASE / "national.json.gz")["regencies"], land_borders())
-    fetch(groups)
+    last = build.load_gz(FILE)["coasts"] if FILE.exists() else []
+    fits = {tuple(c["cell"]): c["fit"] for c in last if "cell" in c}
+    fetch({cell: members for cell, members in groups.items() if cell not in fits})
     first_hour = (dt.datetime.fromisoformat(FIRST) - START).total_seconds() / 3600
     result = []
-    for (lat, lon), members in sorted(groups.items()):
-        file = build.load(RAW / f"{lat}_{lon}.json")
-        if file["v"]:
+    for cell, members in sorted(groups.items()):
+        if cell not in fits:
+            levels = build.load(RAW / f"{cell[0]}_{cell[1]}.json")["v"]
+            fits[cell] = fit(levels, first_hour).round(5).tolist() if levels else None
+        if fits[cell]:
             result.append(
                 {
+                    "cell": cell,
                     "regencies": [m[0] for m in members],
                     "km": [m[2] for m in members],
-                    "fit": fit(file["v"], first_hour).round(5).tolist(),
+                    "fit": fits[cell],
                 }
             )
     if len(result) < 200:

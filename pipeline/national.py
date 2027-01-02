@@ -1,24 +1,29 @@
-"""Prepares everything outside Jakarta. Run by hand when Groundsource publishes a new version.
+"""Prepares everything outside Jakarta. The weekly job runs this when Groundsource publishes a new
+version. By hand:
 
     pip install -r ml/requirements.txt
     python pipeline/national.py
 
-Downloads about 470 MB to data/raw/national and writes two small files that are kept in Git:
+Downloads about 470 MB to data/raw/national, always the newest Groundsource, and writes two small
+files that are kept in Git:
 
     data/base/national.json.gz   514 regencies and cities, and the floods in the news since 2017
     data/base/rain.json.gz       daily rain for each of them since 2015, in tenths of a millimetre
 
-The weekly job only reads those two files, so it needs none of the packages used here.
+In other weeks the job only reads those two files, so it needs none of the packages used here.
 """
 
+import collections
 import concurrent.futures
 import datetime as dt
+import hashlib
 import json
 import shutil
 import time
 import urllib.request
 
 import build
+import groundsource
 import numpy as np
 import openpyxl
 import pyarrow.parquet
@@ -26,8 +31,6 @@ import shapely
 
 RAW, BASE = build.RAW / "national", build.ROOT / "data" / "base"
 SOURCES = {
-    # CC BY 4.0, Google Research
-    "groundsource.parquet": "https://zenodo.org/records/24553440/files/groundsource.parquet?download=1",
     # CC BY 3.0 IGO, BPS / OCHA through geoBoundaries
     "borders.geojson": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/IDN/ADM2/geoBoundaries-IDN-ADM2_simplified.geojson",
     "names.xlsx": "https://data.humdata.org/dataset/84a1d98a-790b-4d66-9d14-bbfa48500802/resource/f9c15e2b-125b-4d95-b058-5e2b514c00b1/download/idn_admin_boundaries.xlsx",
@@ -46,11 +49,21 @@ NOT_REGENCIES = {"Danau", "Danau Toba", "Hutan", "Waduk Cirata", "Wadung Kedungo
 TOLERANCE = 4e-3  # border simplification, about 400 m
 LARGE_ISLAND = 1_500_000  # about 2 km2, in squared units of 0.00001 degrees
 SMALLEST_ISLAND = 1_000  # about 0.001 km2, in the same units
+KEEP = 0.8  # a new version has to keep at least this share of each year's floods
 
 
-def download():
+def md5(path):
+    with open(path, "rb") as f:
+        return hashlib.file_digest(f, "md5").hexdigest()
+
+
+def download(version):
+    """version: the newest Groundsource (CC BY 4.0, Google Research)."""
     RAW.mkdir(parents=True, exist_ok=True)
-    for name, url in SOURCES.items():
+    floods = RAW / groundsource.FILE
+    if floods.exists() and md5(floods) != version["md5"]:
+        floods.unlink()  # an older version
+    for name, url in (SOURCES | {groundsource.FILE: version["url"]}).items():
         path = RAW / name
         if not path.exists():
             part = path.with_suffix(".part")
@@ -63,6 +76,9 @@ def download():
             ):
                 shutil.copyfileobj(r, f)
             part.replace(path)
+    if md5(floods) != version["md5"]:
+        floods.unlink()
+        raise build.BadData("the Groundsource download is damaged")
 
 
 def far_islands(whole, kept):
@@ -168,8 +184,8 @@ def rain_points(shapes, floods):
     return points
 
 
-def fetch_rain(points):
-    folder, end = RAW / "rain", dt.date.today() - dt.timedelta(days=9)
+def fetch_rain(points, record):
+    folder, end = RAW / f"rain-{record}", dt.date.today() - dt.timedelta(days=9)
     folder.mkdir(exist_ok=True)
 
     def one(job):
@@ -216,25 +232,42 @@ def save(name, value):
     build.save_gz(BASE / name, value)
 
 
+def compare_with_last(new):
+    """Stops if a new version lost data, so the old one stays in use."""
+    path = BASE / "national.json.gz"
+    if not path.exists():
+        return
+    old = build.load_gz(path)
+    if [r["name"] for r in new["regencies"]] != [r["name"] for r in old["regencies"]]:
+        raise build.BadData("the list of regencies changed")
+    if new["floodsUntil"] < old["floodsUntil"]:
+        raise build.BadData(f"floods end earlier: {new['floodsUntil']}, not {old['floodsUntil']}")
+    before, now = (collections.Counter(f[1][:4] for f in d["floods"]) for d in (old, new))
+    for year, count in before.items():
+        if now[year] < count * KEEP:
+            raise build.BadData(f"news floods for {year} fell from {count} to {now[year]}")
+
+
 def main():
-    download()
+    version = groundsource.latest()
+    download(version)
     regencies, shapes = read_regencies()
     floods = read_floods(shapes)
     points = rain_points(shapes, floods)
     for regency, point in zip(regencies, points):
         regency["rainPoint"] = point
-    rain = fetch_rain(points)
+    rain = fetch_rain(points, version["record"])
     # The last month in the source is only partly filled, so counting stops at the end of the
     # month before it.
     last = dt.date.fromisoformat(max(f[1] for f in floods)).replace(day=1) - dt.timedelta(days=1)
-    save(
-        "national.json.gz",
-        {
-            "floodsUntil": str(last),
-            "regencies": regencies,
-            "floods": [f for f in floods if f[1] <= str(last)],
-        },
-    )
+    national = {
+        "groundsource": {"record": version["record"], "md5": version["md5"]},
+        "floodsUntil": str(last),
+        "regencies": regencies,
+        "floods": [f for f in floods if f[1] <= str(last)],
+    }
+    compare_with_last(national)
+    save("national.json.gz", national)
     save("rain.json.gz", {"start": str(RAIN_START), "days": rain})
     print(
         f"{len(regencies)} regencies, {len(floods)} floods until {last}, "

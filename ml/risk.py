@@ -1,7 +1,7 @@
 """Chooses how much older floods count, tests the flood-risk model and writes pipeline/risk.json.
 
     pip install -r ml/requirements.txt
-    python ml/risk.py
+    python ml/risk.py            add --force to save a model that fails the checks
 
 Question 1: how fast should an old flood lose weight?
     weight = 0.5 ^ (years ago / half-life). Each half-life is judged by how well the years before
@@ -49,6 +49,10 @@ HIGH_TIDE = 1.5  # standard deviations above the usual daily high: about one day
 # The site mentions the tide only this close to the sea, and only if it clearly raises the chance.
 SHOW_TIDE_KM = 10
 DAY0 = dt.date(2015, 1, 1)
+# A retrained model replaces the last one only within these limits. See problems().
+WORSE_AUC = 0.02
+WRONG_BY = 2  # times too high or too low, for all days in a rain band together
+BIGGEST_MOVE = 0.25  # of any chance on the site
 
 
 def day(year, month=1, date=1):
@@ -277,6 +281,25 @@ def chances(days, end, half_life, sea):
     )
 
 
+def problems(old, new):
+    """Reasons not to trust a retrained model. The weekly job trains without anyone watching."""
+    found = []
+    before, now = (r["results"]["test"]["everything"]["auc"] for r in (old, new))
+    if now < before - WORSE_AUC:
+        found.append(f"AUC fell from {before} to {now}")
+    for start, (predicted, happened, _) in zip(BANDS, new["results"]["test"]["by_rain_band"]):
+        if not happened / WRONG_BY <= predicted <= happened * WRONG_BY:
+            found.append(
+                f"from {start} mm it predicts {predicted:.1%}, but {happened:.1%} happened"
+            )
+    for name, place in new["regencies"].items():
+        pairs = zip(old["regencies"][name]["chance"], place["chance"])
+        move = max((abs(a - b) for a, b in pairs if a is not None and b is not None), default=0)
+        if move > BIGGEST_MOVE:
+            found.append(f"a chance for {name} moved by {move:.0%}")
+    return found
+
+
 def main():
     national = json.loads(gzip.decompress((ROOT / "data/base/national.json.gz").read_bytes()))
     tenths = json.loads(gzip.decompress((ROOT / "data/base/rain.json.gz").read_bytes()))["days"]
@@ -290,8 +313,8 @@ def main():
             floods[area, at] = True
     years = range(DAY0.year, (DAY0 + dt.timedelta(end)).year)
     news = np.stack([floods[:, day(y) : day(y + 1)].sum(1) for y in years], 1)
-    areas = build.read_areas()
-    first = build.add_official(areas)[0]
+    areas, official_years = build.read_kelurahan()
+    first = official_years[0]
     official = np.array([a["years"] for a in areas])
 
     half_life, on_news = choose_half_life(news, DAY0.year, [2020, 2021, 2022, 2023], [2024, 2025])
@@ -308,32 +331,33 @@ def main():
         "weights": weights,
         "rows_trained": int(len(floods) * (end - day(2019))),
     }
-    (ROOT / "pipeline" / "risk.json").write_text(
-        json.dumps(
-            {
-                "halfLife": half_life,
-                "bands": BANDS[:-1],
-                "regencies": {
-                    r["name"]: {
-                        "chance": [None if np.isnan(v) else round(float(v), 3) for v in chance[i]],
-                        "days": [round(float(v), 1) for v in a_year[i]],
-                        "highTide": {
-                            "chance": round(float(tide_chance[i]), 3),
-                            "days": round(float(tide_days[i]), 1),
-                        }
-                        if km[i] <= SHOW_TIDE_KM and tide_chance[i] > 1.1 * chance[i][0]
-                        else None,
-                    }
-                    for i, r in enumerate(national["regencies"])
-                },
-                "results": report,
-            },
-            indent=1,
-            ensure_ascii=False,
-        ),
-        encoding="utf-8",
-    )
+    new = {
+        "halfLife": half_life,
+        "bands": BANDS[:-1],
+        "regencies": {
+            r["name"]: {
+                "chance": [None if np.isnan(v) else round(float(v), 3) for v in chance[i]],
+                "days": [round(float(v), 1) for v in a_year[i]],
+                "highTide": {
+                    "chance": round(float(tide_chance[i]), 3),
+                    "days": round(float(tide_days[i]), 1),
+                }
+                if km[i] <= SHOW_TIDE_KM and tide_chance[i] > 1.1 * chance[i][0]
+                else None,
+            }
+            for i, r in enumerate(national["regencies"])
+        },
+        "results": report,
+    }
     print(json.dumps(report, indent=1))
+    file = ROOT / "pipeline" / "risk.json"
+    if file.exists() and "--force" not in sys.argv:
+        found = problems(json.loads(file.read_text(encoding="utf-8")), new)
+        if found:
+            sys.exit(
+                "The new model was not saved. Use --force to save it anyway.\n" + "\n".join(found)
+            )
+    file.write_text(json.dumps(new, indent=1, ensure_ascii=False), encoding="utf-8")
     print(
         "median chance by band",
         np.nanmedian(chance, 0).round(3),
