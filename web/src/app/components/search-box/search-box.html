@@ -1,0 +1,68 @@
+<form role="search" (submit)="submit($event)">
+  <label for="place">{{ i18n.t('searchLabel') }}</label>
+  <div class="box" #field>
+    <div class="field">
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <circle cx="9" cy="9" r="5.5" />
+        <path d="m13.2 13.200 4 4" />
+      </svg>
+      <input
+        id="place"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        enterkeyhint="search"
+        maxlength="160"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-controls="places"
+        [attr.aria-expanded]="open()"
+        [attr.aria-activedescendant]="active() >= 0 ? 'place-' + active() : null"
+        [placeholder]="i18n.t('searchHint')"
+        [value]="text()"
+        (input)="type($any($event.target).value)"
+        (keydown)="key($event)"
+        (blur)="closeSoon()"
+        (focus)="reopen()"
+      />
+      <button class="button primary" type="submit">{{ i18n.t('searchButton') }}</button>
+    </div>
+    <div class="list" [class.above]="above()" [hidden]="!open()">
+      @if (state() === 'similar') {
+        <p class="note">{{ i18n.t('onlySimilar') }}</p>
+      }
+      <ul
+        id="places"
+        role="listbox"
+        [attr.aria-label]="i18n.t('searchLabel')"
+        [style.max-height.px]="height()"
+      >
+        @for (item of results(); track $index) {
+          <li
+            role="option"
+            [id]="'place-' + $index"
+            [attr.aria-selected]="active() === $index"
+            (pointerdown)="$event.preventDefault()"
+            (click)="pick(item)"
+          >
+            <b>{{ item.name }}</b><span>{{ item.detail }}</span>
+          </li>
+        }
+        @if (canSearchAddress()) {
+          <li
+            role="option"
+            class="more"
+            [id]="'place-' + results().length"
+            [attr.aria-selected]="active() === results().length"
+            (pointerdown)="$event.preventDefault()"
+            (click)="findAddress()"
+          >
+            {{ i18n.t('searchAddress', { q: text().trim() }) }}
+          </li>
+        }
+      </ul>
+    </div>
+  </div>
+  <p class="status" role="status">{{ message() }}</p>
+  <p class="sr" role="status">{{ state() === 'similar' ? i18n.t('onlySimilar') : '' }}</p>
+</form>

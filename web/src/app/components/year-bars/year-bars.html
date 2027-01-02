@@ -1,0 +1,30 @@
+<div class="bars" aria-hidden="true" [style.height.px]="height()">
+  @for (y of years(); track y.year) {
+    <div class="bar">
+      <div class="plot">
+        <span class="value">{{ i18n.number(y.events) }}</span>
+        <i [style.height]="'calc((100% - 20px) * ' + (max() ? y.events / max() : 0) + ')'"></i>
+      </div>
+      <span class="year">{{ y.year }}</span>
+    </div>
+  }
+</div>
+<details>
+  <summary>{{ i18n.t('asTable') }}</summary>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">{{ i18n.t('year') }}</th>
+        <th scope="col">{{ i18n.t('events') }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (y of years(); track y.year) {
+        <tr>
+          <th scope="row">{{ y.year }}</th>
+          <td>{{ i18n.number(y.events) }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</details>

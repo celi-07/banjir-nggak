@@ -1,0 +1,78 @@
+dialog {
+  width: min(460px, calc(100% - 32px));
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: #fffdfa;
+  color: var(--ink);
+  box-shadow: 0 40px 90px #1a191666;
+}
+dialog::backdrop {
+  background: #1a191680;
+}
+form {
+  padding: 28px;
+}
+h2 {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+  letter-spacing: -0.03em;
+}
+p {
+  margin: 0;
+}
+.lead {
+  color: var(--muted);
+}
+.place {
+  display: grid;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f3f2ef;
+  line-height: 1.4;
+}
+.place span {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+label {
+  display: block;
+  margin: 16px 0 6px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+input {
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1.5px solid #a9a69e;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+}
+input[aria-invalid='true'] {
+  border-color: var(--accent);
+}
+small {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.error {
+  margin-top: 12px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--accent-hover);
+}
+.error:empty {
+  display: none;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}

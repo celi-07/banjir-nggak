@@ -2,15 +2,15 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Api, Place, SearchResult, Summary } from '../core/api';
-import { I18n } from '../core/i18n';
-import { LEVELS, LEVEL_COLORS } from '../core/levels';
-import { MapData, readMap } from '../core/map-data';
-import { FloodMap, Focus } from './flood-map';
-import { PlacePanel } from './place-panel';
-import { PostDialog } from './post-dialog';
-import { SearchBox } from './search-box';
-import { YearBars } from './year-bars';
+import { Api, Place, SearchResult, Summary } from '../../core/api';
+import { I18n } from '../../core/i18n';
+import { LEVELS, LEVEL_COLORS } from '../../core/levels';
+import { MapData, readMap } from '../../core/map-data';
+import { FloodMap, Focus } from '../../components/flood-map/flood-map';
+import { PlacePanel } from './place-panel/place-panel';
+import { PostDialog } from '../../components/post-dialog/post-dialog';
+import { SearchBox } from '../../components/search-box/search-box';
+import { YearBars } from '../../components/year-bars/year-bars';
 
 /** The URL holds the place, so every answer can be shared: ?area=67 or ?at=-6.21,106.86 */
 @Component({
@@ -43,13 +43,18 @@ export class Home {
     const place = this.place();
     return place ? { areaId: place.area.id, point: this.point() } : null;
   });
+
   protected readonly evidence = computed(() => this.place()?.nearby.evidence ?? []);
+
   protected readonly total = computed(
     () => this.summary()?.years.reduce((sum, y) => sum + y.events, 0) ?? 0,
   );
+
   protected readonly postPlace = computed(() => {
     const place = this.place();
-    if (!place) return null;
+    if (!place) {
+      return null;
+    }
     const [lat, lon] = this.point() ?? [place.area.lat, place.area.lon];
     return { name: this.label() ?? place.area.name, lat, lon };
   });
@@ -59,6 +64,7 @@ export class Home {
 
   constructor() {
     void this.loadMap();
+
     effect(() => {
       const area = this.query().get('area');
       const at = this.query().get('at');
@@ -78,8 +84,11 @@ export class Home {
   }
 
   protected pick(result: SearchResult): void {
-    if (result.areaId !== null) this.pickArea(result.areaId);
-    else this.pickPoint([result.lat, result.lon], result.name);
+    if (result.areaId !== null) {
+      this.pickArea(result.areaId);
+    } else {
+      this.pickPoint([result.lat, result.lon], result.name);
+    }
   }
 
   protected pickArea(id: number): void {
@@ -88,13 +97,17 @@ export class Home {
 
   protected pickPoint([lat, lon]: [number, number], name?: string): void {
     const at = `${lat.toFixed(5)},${lon.toFixed(5)}`;
-    if (name) this.labels.set(at, name);
+    if (name) {
+      this.labels.set(at, name);
+    }
     void this.router.navigate([], { queryParams: { at } });
   }
 
   protected example(name: string): void {
     const area = this.map()?.areas.find((a) => a.name === name);
-    if (area) this.pickArea(area.id);
+    if (area) {
+      this.pickArea(area.id);
+    }
   }
 
   protected reset(): void {
@@ -124,14 +137,19 @@ export class Home {
       const place = point
         ? await this.api.place(point[0], point[1])
         : await this.api.area(Number(area));
-      if (mine !== this.request) return;
+
+      if (mine !== this.request) {
+        return;
+      }
       this.point.set(point ?? null);
       this.label.set(at ? (this.labels.get(at) ?? null) : null);
       this.place.set(place);
       this.state.set('idle');
       setTimeout(() => document.getElementById('place-title')?.focus({ preventScroll: true }));
     } catch (e) {
-      if (mine !== this.request) return;
+      if (mine !== this.request) {
+        return;
+      }
       this.place.set(null);
       this.point.set(null);
       const status = e instanceof HttpErrorResponse ? e.status : 0;
