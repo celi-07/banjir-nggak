@@ -57,6 +57,22 @@ def md5(path):
         return hashlib.file_digest(f, "md5").hexdigest()
 
 
+def fetch_file(url, path, tries=4):
+    part = path.with_suffix(".part")
+    for attempt in range(tries):
+        try:
+            # Some of these sites refuse Python's default name.
+            request = urllib.request.Request(url, headers=AGENT)
+            with urllib.request.urlopen(request, timeout=120) as r, open(part, "wb") as f:
+                shutil.copyfileobj(r, f)
+            part.replace(path)
+            return
+        except OSError as error:
+            last = error
+            time.sleep(20 * (attempt + 1))
+    raise RuntimeError(f"{path.name}: {last}")
+
+
 def download(version):
     """version: the newest Groundsource (CC BY 4.0, Google Research)."""
     RAW.mkdir(parents=True, exist_ok=True)
@@ -66,16 +82,7 @@ def download(version):
     for name, url in (SOURCES | {groundsource.FILE: version["url"]}).items():
         path = RAW / name
         if not path.exists():
-            part = path.with_suffix(".part")
-            # Some of these sites refuse Python's default name.
-            with (
-                urllib.request.urlopen(
-                    urllib.request.Request(url, headers=AGENT), timeout=120
-                ) as r,
-                open(part, "wb") as f,
-            ):
-                shutil.copyfileobj(r, f)
-            part.replace(path)
+            fetch_file(url, path)
     if md5(floods) != version["md5"]:
         floods.unlink()
         raise build.BadData("the Groundsource download is damaged")
