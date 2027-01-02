@@ -5,7 +5,7 @@
 
 # Flood-risk model
 
-`python ml/risk.py` runs every test below and writes `pipeline/risk.json`.
+`python ml/risk.py` runs every test below and writes `pipeline/risk.json`. The weekly job runs it when Groundsource has a new version, and a model that fails the checks in the [main README](../README.md#national-data) is not saved. The numbers below are from Groundsource of November 2026.
 
 ## Why older floods count less, and why a 1.5-year half-life
 

@@ -1,8 +1,9 @@
-"""Calculates the highest tide of each day, at the coast near each regency. Run by hand, like
+"""Calculates the highest tide of each day, at the coast near each regency. Runs after
 national.py.
 
     pip install -r ml/requirements.txt
-    python pipeline/tides.py        (about 15 minutes, because the free service is used slowly)
+    python pipeline/tides.py        (about 15 minutes the first time, because the free service
+                                    is used slowly)
 
 Open-Meteo has sea levels only from 2026. Tides repeat with the moon and the sun, so one year is
 enough to find the strength of twelve known cycles at each coast, and those give the tide on any
@@ -10,7 +11,10 @@ date. On hours the fit had not seen, it agreed with the real sea level (correlat
 0.99).
 
 Writes data/base/tides.json.gz: for each stretch of coast, the 25 numbers of the fit and its
-regencies. Sea levels: Open-Meteo Marine API (CC BY 4.0), from Copernicus Marine / Meteo-France.
+regencies. A stretch that is already in the file keeps its fit, because the cycles of a coast do not
+change. Delete the file to calculate everything again.
+
+Sea levels: Open-Meteo Marine API (CC BY 4.0), from Copernicus Marine / Meteo-France.
 """
 
 import collections
@@ -18,11 +22,10 @@ import datetime as dt
 import json
 import sys
 import time
-import urllib.error
-import urllib.request
 
 import build
 import numpy as np
+from fetch import get_json, save
 
 RAW, FILE = build.RAW / "tides", build.BASE / "tides.json.gz"
 SEA_LEVEL = (
@@ -115,9 +118,7 @@ def daily_high(count, days):
 def land_borders():
     path = build.RAW / "land-borders.geojson"
     if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with urllib.request.urlopen(LAND_BORDERS, timeout=60) as r:
-            path.write_bytes(r.read())
+        save(path, get_json(LAND_BORDERS, timeout=60, tries=5))
     return [
         f["geometry"]
         for f in build.load(path)["features"]
@@ -163,13 +164,13 @@ def coasts(regencies, borders):
     return groups
 
 
-def fetch(groups):
+def fetch(groups):  # only the stretches of coast that have no fit yet
     RAW.mkdir(parents=True, exist_ok=True)
     started, used = time.time(), 0
 
     def levels(lat, lon, first, last):
-        with urllib.request.urlopen(SEA_LEVEL.format(lat, lon, first, last), timeout=60) as r:
-            return json.load(r)["hourly"]["sea_level_height_msl"]
+        url = SEA_LEVEL.format(lat, lon, first, last)
+        return get_json(url, timeout=60, tries=5)["hourly"]["sea_level_height_msl"]
 
     for (lat, lon), members in groups.items():
         path = RAW / f"{lat}_{lon}.json"
@@ -201,30 +202,34 @@ def fetch(groups):
 
 def main():
     groups = coasts(build.load_gz(build.BASE / "national.json.gz")["regencies"], land_borders())
-    fetch(groups)
+    last = build.load_gz(FILE) if FILE.exists() else {"coasts": []}
+    fits = {tuple(c["cell"]): c["fit"] for c in last["coasts"] if "cell" in c}
+    fits |= {tuple(cell): None for cell in last.get("noSea", [])}
+    fetch({cell: members for cell, members in groups.items() if cell not in fits})
     first_hour = (dt.datetime.fromisoformat(FIRST) - START).total_seconds() / 3600
     result = []
-    for (lat, lon), members in sorted(groups.items()):
-        file = build.load(RAW / f"{lat}_{lon}.json")
-        if file["v"]:
+    for cell, members in sorted(groups.items()):
+        if cell not in fits:
+            levels = build.load(RAW / f"{cell[0]}_{cell[1]}.json")["v"]
+            fits[cell] = fit(levels, first_hour).round(5).tolist() if levels else None
+        if fits[cell]:
             result.append(
                 {
+                    "cell": cell,
                     "regencies": [m[0] for m in members],
                     "km": [m[2] for m in members],
-                    "fit": fit(file["v"], first_hour).round(5).tolist(),
+                    "fit": fits[cell],
                 }
             )
     if len(result) < 200:
         sys.exit(f"Only {len(result)} coasts have data, so nothing was saved.")
-    build.save_gz(FILE, {"coasts": result})
+    no_sea = sorted(cell for cell, found in fits.items() if not found)
+    build.save_gz(FILE, {"coasts": result, "noSea": no_sea})
     print(len(result), "coasts for", sum(len(c["regencies"]) for c in result), "regencies")
 
 
 if __name__ == "__main__":
     try:
         main()
-    except urllib.error.HTTPError as error:
-        sys.exit(
-            f"The sea level service refused: {error.code}. "
-            "Files so far are kept. Run this again in an hour."
-        )
+    except RuntimeError as error:
+        sys.exit(f"{error}\nFiles so far are kept. Run this again in an hour.")
