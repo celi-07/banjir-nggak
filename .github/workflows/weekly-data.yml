@@ -8,6 +8,10 @@ on:
         description: Prepare the news floods again and retrain, even without a new Groundsource
         type: boolean
         default: false
+      accept:
+        description: Accept the new floods and model even if the checks refuse them. Look at them first
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency: weekly-data
@@ -35,12 +39,14 @@ jobs:
         if: steps.google.outputs.new == 'true' || inputs.retrain
         continue-on-error: true
         timeout-minutes: 120
+        env:
+          FORCE: ${{ inputs.accept && '--force' || '' }}
         run: |
           pip install --quiet -r ml/requirements.txt
           rm -rf data/raw/national
-          python pipeline/national.py
+          python pipeline/national.py $FORCE
           python pipeline/tides.py
-          python ml/risk.py
+          python ml/risk.py $FORCE
           (cd ml && python -m unittest)
       - name: Keep the last model if that failed
         if: steps.retrain.outcome == 'failure'

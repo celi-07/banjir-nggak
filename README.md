@@ -93,7 +93,11 @@ Nobody watches that run, so it stops if something looks wrong:
 - The new model is clearly worse (AUC down by more than 0.02), or what it predicts for a rain band is more than twice, or less than half, of what happened.
 - A chance for any city moves by more than 25 percentage points.
 
-The site then keeps the last model, the resident reports are still updated, and GitHub sends an email. It tries again the next week. To retrain without a new version, start **Weekly data** in GitHub Actions and tick *retrain*. By hand:
+The site then keeps the last model, the resident reports are still updated, and GitHub sends an email. It tries again the next week.
+
+**A large change by Google is meant to stop here.** From February to November 2026 it renamed columns and removed about 60% of the floods, which moved chances by up to 23 points. If you have looked at such a version and want it, start **Weekly data** in GitHub Actions and tick *accept*. Renamed columns need a change in `national.py`.
+
+To retrain without a new version, start **Weekly data** in GitHub Actions and tick *retrain*. By hand, with `--force` after `national.py` and `risk.py` to accept a refused version:
 
 ```powershell
 pip install -r ml/requirements.txt

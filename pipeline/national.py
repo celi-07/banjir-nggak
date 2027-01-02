@@ -2,7 +2,7 @@
 version. By hand:
 
     pip install -r ml/requirements.txt
-    python pipeline/national.py
+    python pipeline/national.py    add --force to accept a version that lost floods
 
 Downloads about 470 MB to data/raw/national, always the newest Groundsource, and writes two small
 files that are kept in Git:
@@ -19,6 +19,7 @@ import datetime as dt
 import hashlib
 import json
 import shutil
+import sys
 import time
 import urllib.request
 
@@ -273,7 +274,8 @@ def main():
         "regencies": regencies,
         "floods": [f for f in floods if f[1] <= str(last)],
     }
-    compare_with_last(national)
+    if "--force" not in sys.argv:
+        compare_with_last(national)
     save("national.json.gz", national)
     save("rain.json.gz", {"start": str(RAIN_START), "days": rain})
     print(
